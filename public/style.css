@@ -66,18 +66,15 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .week .today:not(.on) i { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
 .start { text-align: center; }
 .start p { margin-top: 10px; }
-.head { display: flex; justify-content: space-between; padding: 0 16px 8px; }
-.head span { padding-right: 20px; }
-.head h2 { font: inherit; }
-.list { background: var(--fill); border-radius: 18px; overflow: hidden; }
-.list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 16px; text-align: left; position: relative; }
-.list button > :first-child { flex: 1; }
-.list li + li button::before { content: ""; position: absolute; inset: 0 0 auto 16px; height: 1px; background: var(--line); }
-.list button:active { background: var(--press); }
-.list button:focus-visible { outline-offset: -3px; border-radius: 18px; }
-.spark { color: var(--accent); }
+.head { font-weight: 400; padding: 0 4px 10px; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, 40%), 1fr)); gap: 12px; }
+.list button { display: flex; flex-direction: column; justify-content: space-between; width: 100%; min-height: 88px; padding: 14px; border-radius: 22px; background: var(--fill); text-align: left; transition: background .35s, transform .2s var(--ease); }
+.list button:active { background: var(--press); transform: scale(.97); transition: transform .2s var(--ease); }
+.name { font-weight: 600; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; font-size: 15px; white-space: nowrap; }
+.spark { flex: 0 1 48px; min-width: 0; color: var(--accent); }
+.spark svg { width: 100%; height: auto; }
 .lv { min-width: 1.4em; text-align: right; }
-.chev { color: var(--dim); opacity: .6; }
 .home footer { margin-top: auto; text-align: center; }
 
 /* intro, result, summary */
