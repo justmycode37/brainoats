@@ -1,0 +1,59 @@
+import { make, check, MAX } from '../gen/numbers.js';
+import { h, keypad, typed, mark, press } from '../ui.js';
+import { now } from '../clock.js';
+
+const LENGTH = 90000;
+export default {
+  id: 'numbers', name: 'Numbers',
+  hint: () => 'Solve as many as you can in 90 seconds. Answers submit themselves.',
+  tuning: { up: 0.1, p: 0.85, max: MAX, calibrate: 0.5 },
+  async run(ctx) {
+    const text = h('div', { class: 'problem' }), entry = h('div', { class: 'entry' });
+    let onKey = () => {};
+    const skip = press(h('button', { class: 'text', type: 'button' }, 'Skip'), () => onKey('skip'));
+    addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key !== 's') return; onKey('skip'); }, { signal: ctx.signal });
+    ctx.stage.append(h('div', { class: 'calc' }, text, entry));
+    ctx.pad.append(keypad(ctx, '.', (k) => onKey(k)), h('div', { class: 'action' }, skip));
+    ctx.segments(1); ctx.fill(0, LENGTH);
+
+    const end = now() + LENGTH;
+    let last, solved = 0, spent = 0;
+    while (now() < end) {
+      const q = make(ctx.level(), last); last = q;
+      const width = q.text.length;
+      text.textContent = q.text; text.dataset.size = width > 11 ? 's' : width > 8 ? 'm' : 'l';
+      ctx.say(q.text);
+      let value = '', missed = false;
+      const show = () => { entry.textContent = value; };
+      show();
+      const start = now();
+      const result = await ctx.until((done) => {
+        onKey = (k) => {
+          if (k === 'skip') return done('skip');
+          value = typed(value, k); show();
+          const c = check(value, q.answer);
+          if (c === 'right') return done('right');
+          if (c === 'wrong') {
+            if (missed) return done('skip');
+            missed = true; value = ''; mark(entry, 'shake');
+            entry.textContent = '';
+          }
+        };
+      }, end - now());
+      onKey = () => {};
+      if (result === 'right') {
+        const took = now() - start;
+        solved++; spent += took;
+        ctx.trial(!missed && took <= q.par);
+        entry.classList.add('good'); await ctx.wait(130); entry.classList.remove('good');
+      } else {
+        if (result === 'skip' || missed) ctx.trial(false);
+        if (result === 'skip') {
+          entry.textContent = q.answer; entry.classList.add('reveal');
+          await ctx.wait(1100); entry.classList.remove('reveal');
+        }
+      }
+    }
+    return { metric: `${solved} solved`, detail: solved ? `${(spent / solved / 1000).toFixed(1)} seconds each` : '' };
+  },
+};

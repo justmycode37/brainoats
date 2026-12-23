@@ -1,0 +1,12 @@
+{
+  "name": "brainoats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "build": "node build.mjs",
+    "dev": "node build.mjs && npx serve dist"
+  },
+  "engines": { "node": ">=20" }
+}
