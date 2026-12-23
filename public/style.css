@@ -1,11 +1,11 @@
 :root {
   color-scheme: light dark;
   --bg: #fff; --text: #1d1d1f; --dim: #6e6e73; --fill: #f5f5f7; --press: #e3e3e8; --tile: #ececf0;
-  --line: rgba(0, 0, 0, .1); --accent: #0071e3; --button: #0071e3; --bad: #d70015;
+  --line: rgba(0, 0, 0, .1); --accent: #0071e3; --button: #0071e3; --link: #0066cc; --bad: #d70015;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #000; --text: #f5f5f7; --dim: #98989d; --fill: #1c1c1e; --press: #3a3a3c; --tile: #242426; --line: rgba(255, 255, 255, .14); --accent: #2997ff; --bad: #ff6961; }
+  :root { --bg: #000; --text: #f5f5f7; --dim: #98989d; --fill: #1c1c1e; --press: #3a3a3c; --tile: #242426; --line: rgba(255, 255, 255, .14); --accent: #2997ff; --link: #2997ff; --bad: #ff6961; }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); }
@@ -43,8 +43,8 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 }
 .pill:active { transform: scale(.98); opacity: .85; }
 .pill:disabled { background: var(--fill); color: var(--dim); }
-.pill.quiet { background: var(--fill); color: var(--accent); }
-.text { display: block; width: 100%; min-height: 44px; color: var(--accent); }
+.pill.quiet { background: var(--fill); color: var(--link); }
+.text { display: block; width: 100%; min-height: 44px; color: var(--link); }
 .text:active { opacity: .5; }
 
 /* home */
@@ -182,7 +182,7 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
   h1 { font-size: 48px; }
 }
 /* short phones: the explanation takes the place of the options you didn't pick */
-@media (max-height: 640px) and (orientation: portrait) {
+@media (max-height: 640px) {
   .after { min-height: 0; }
   .after[hidden] { display: none !important; }
   .explain .options { display: flex; justify-content: center; }
@@ -191,11 +191,12 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 }
 /* phones on their side: stage left, controls right */
 @media (orientation: landscape) and (max-height: 520px) {
-  .play.screen { max-width: 860px; grid-template: auto minmax(0, 1fr) / 1fr 1fr; column-gap: 28px; }
+  .play.screen { max-width: 860px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
   .play .top { grid-column: 1 / -1; }
-  .pad { align-self: center; }
-  .key { width: clamp(44px, 14dvh, 60px); } .keypad { gap: 6px 22px; }
-  .action { margin-top: 4px; min-height: 44px; }
-  .after { min-height: 0; } .after[hidden] { display: none !important; }
+  .pad { align-self: center; max-height: 100%; overflow-y: auto; }
+  .key { width: clamp(36px, 12.5dvh, 60px); font-size: clamp(20px, 7dvh, 30px); } .keypad { gap: 5px 22px; }
+  .action { margin-top: 6px; min-height: 40px; }
+  .pad .pill, .pad .text { min-height: 40px; padding-block: 7px; }
   .options { margin-top: 0; max-width: 300px; }
+  .match { height: min(150px, 40dvh); }
 }

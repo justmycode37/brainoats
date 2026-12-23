@@ -1,5 +1,5 @@
 import { make, check, MAX } from '../gen/numbers.js';
-import { h, keypad, typed, mark, press } from '../ui.js';
+import { h, keypad, typed, mark, press, chord } from '../ui.js';
 import { now } from '../clock.js';
 
 const LENGTH = 90000;
@@ -11,7 +11,7 @@ export default {
     const text = h('div', { class: 'problem' }), entry = h('div', { class: 'entry' });
     let onKey = () => {};
     const skip = press(h('button', { class: 'text', type: 'button' }, 'Skip'), () => onKey('skip'));
-    addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key !== 's') return; onKey('skip'); }, { signal: ctx.signal });
+    addEventListener('keydown', (e) => { if (e.key === 's' && !e.repeat && !chord(e)) onKey('skip'); }, { signal: ctx.signal });
     ctx.stage.append(h('div', { class: 'calc' }, text, entry));
     ctx.pad.append(keypad(ctx, '.', (k) => onKey(k)), h('div', { class: 'action' }, skip));
     ctx.segments(1); ctx.fill(0, LENGTH);

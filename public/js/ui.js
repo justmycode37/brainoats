@@ -33,7 +33,7 @@ export function keypad(ctx, extra, onKey) {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', extra, '0', 'back'].map((k) => press(
     h('button', { class: `key${/\d/.test(k) ? '' : ' plain'}`, type: 'button', 'aria-label': names[k], html: k === 'back' ? BACK : k }), () => onKey(k)));
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (chord(e)) return;
     const k = e.key === 'Backspace' ? 'back' : e.key === ',' ? '.' : e.key === '-' ? '−' : e.key;
     if (/^\d$/.test(k) || k === extra || k === 'back') { e.preventDefault(); onKey(k); }
   }, { signal: ctx.signal });
@@ -47,4 +47,5 @@ export const typed = (entry, k, max = 7) => {
 };
 // Focused controls that must keep Enter and Space for themselves.
 export const ownKeys = (e) => !!e.target.closest?.('.close, .text, .cell');
-export const onEnter = (ctx, fn) => addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat && !ownKeys(e)) { e.preventDefault(); fn(); } }, { signal: ctx.signal });
+export const chord = (e) => e.metaKey || e.ctrlKey || e.altKey;
+export const onEnter = (ctx, fn) => addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat && !chord(e) && !ownKeys(e)) { e.preventDefault(); fn(); } }, { signal: ctx.signal });

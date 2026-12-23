@@ -24,7 +24,13 @@ export const FAMILIES = [
   { id: 'shrink', from: 11, to: 19, gen: () => { const g = int(2, 5), d = g * int(2, 4) + int(1, 3); const a = build([int(5, 40)], 6, (x, i) => x.at(-1) + d - g * (i - 1)); return [a, `The step shrinks by ${g}: ${steps(a)}…`]; } },
   { id: 'prime', from: 11, to: 19, gen: () => { const s = int(2, 14); return [PRIMES.slice(s, s + 6), 'Consecutive prime numbers.']; } },
   { id: 'dbl', from: 12, gen: () => { const c = int(1, 5); const a = build([int(1, 20)], 6, (x, i) => x.at(-1) + c * 2 ** (i - 1)); return [a, `The step doubles: ${steps(a)}…`]; } },
-  { id: 'weavemul', from: 13, gen: () => { const d = pick([-4, -3, 3, 4, 5, 6, 7]); return [build([int(20, 45), int(1, 5)], int(7, 8), (a, i) => (i % 2 ? a[i - 2] * 2 : a[i - 2] + d)), `Two sequences taking turns: ${sg(d)} and ×2.`]; } },
+  { id: 'weavemul', from: 13, gen: () => {
+    const d = pick([-4, -3, 3, 4, 5, 6, 7]), s = int(20, 45), g = int(1, 5);
+    // Asking for the doubling half needs four of its terms: 1, 2, 4 alone could also go to 7.
+    return chance(0.5)
+      ? [build([s, g], 7, (a, i) => (i % 2 ? a[i - 2] * 2 : a[i - 2] + d)), `Two sequences taking turns: ${sg(d)} and ×2.`]
+      : [build([g, s], 9, (a, i) => (i % 2 ? a[i - 2] + d : a[i - 2] * 2)), `Two sequences taking turns: ×2 and ${sg(d)}.`];
+  } },
   { id: 'cube', from: 14, gen: () => { const s = int(1, 3), c = pick([0, 1, -1, 2, -2]); return [build([], 6, (a, i) => (s + i) ** 3 + c), c ? `Cube numbers, ${sg(c)}.` : 'Cube numbers.']; } },
   { id: 'fibc', from: 15, gen: () => { const c = pick([-2, -1, 1, 2, 3]); return [build([int(2, 7), int(4, 9)], 7, (a, i) => a[i - 1] + a[i - 2] + c), `Add the two terms before it, then ${sg(c)}.`]; } },
   { id: 'fact', from: 16, gen: () => { const c = pick([0, 1, 2, -1]); return [build([int(2, 4)], 6, (a, i) => a.at(-1) * i + c), c ? `Multiply by 1, 2, 3…, then ${sg(c)} each time.` : 'Multiply by 1, then 2, then 3…']; } },

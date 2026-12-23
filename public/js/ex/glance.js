@@ -1,5 +1,5 @@
 import { glance, GLANCE_MAX, CLUTTER, glanceMs } from '../gen/memory.js';
-import { h, press } from '../ui.js';
+import { h, press, chord } from '../ui.js';
 
 const COUNT = 12;
 const DIR = ['Top', 'Top right', 'Right', 'Bottom right', 'Bottom', 'Bottom left', 'Left', 'Top left'];
@@ -22,7 +22,7 @@ export default {
     const targets = DIR.map((d, k) => place(press(h('button', { class: 'spot', type: 'button', 'aria-label': d }), () => locate(k)), at(39, k)));
     const field = h('div', { class: 'field', 'data-phase': 'rest' }, centre, inner, spots, noise, cross, targets);
     const shapes = SHAPE.map((s, k) => press(h('button', { class: 'shape', type: 'button', 'aria-label': k ? 'Square' : 'Circle', html: s }), () => choose(k)));
-    addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') choose(0); if (e.key === 'ArrowRight') choose(1); if (/^[1-8]$/.test(e.key)) locate(e.key - 1); }, { signal: ctx.signal });
+    addEventListener('keydown', (e) => { if (chord(e)) return; if (e.key === 'ArrowLeft') choose(0); if (e.key === 'ArrowRight') choose(1); if (/^[1-8]$/.test(e.key)) locate(e.key - 1); }, { signal: ctx.signal });
     const help = h('p', { class: 'caption' });
     ctx.stage.append(field); ctx.pad.append(help, h('div', { class: 'shapes' }, shapes)); ctx.segments(COUNT);
     const phase = (p) => { field.dataset.phase = p; const s = p !== 'shape', l = p !== 'place'; shapes.forEach((b) => { b.disabled = s; }); targets.forEach((b) => { b.disabled = l; }); };

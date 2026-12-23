@@ -12,7 +12,8 @@ import glance from './ex/glance.js';
 const EX = { numbers, sequences, patterns, tiles, echo, glance };
 const root = document.getElementById('app'), live = document.getElementById('live');
 const QUIT = Symbol('quit');
-const say = (t) => { live.textContent = t; };
+// A trailing space that comes and goes makes repeated words be read out again.
+const say = (t) => { live.textContent = t && live.textContent === t ? `${t}\u00a0` : t; };
 const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const level = (id) => shown(state.ex[id].stair.level);
 
@@ -49,6 +50,12 @@ function spark(history) {
   return h('span', { class: 'spark', html: `<svg viewBox="0 0 48 16" width="48" height="16" aria-hidden="true"><polyline points="${xy}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` });
 }
 
+// Worked out on tap, in case the day changed while this screen was open.
+function begin() {
+  const left = remaining();
+  session(doneOn(day()) || !left.length ? plan() : left);
+}
+
 function home() {
   flow = null; homeDay = day(); say('');
   const left = remaining(), done = doneOn(homeDay), part = !done && left.length < plan().length;
@@ -58,7 +65,7 @@ function home() {
     h('header', null, h('p', { class: 'dim' }, date), title(done ? 'Done for today.' : greeting())),
     week(),
     h('div', { class: 'start' },
-      h('button', { class: `pill${done ? ' quiet' : ''}`, type: 'button', onclick: () => session(done || !left.length ? plan() : left) }, done ? 'Go again' : part ? 'Continue' : 'Begin'),
+      h('button', { class: `pill${done ? ' quiet' : ''}`, type: 'button', onclick: begin }, done ? 'Go again' : part ? 'Continue' : 'Begin'),
       h('p', { class: 'dim small' }, part ? `${left.length} to go` : 'About six minutes')),
     h('section', { 'aria-label': 'Practice' },
       h('div', { class: 'head dim small' }, h('h2', null, 'Practice'), played && h('span', null, 'Level')),
@@ -194,10 +201,15 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
 load(); home();
 if (history.state?.flow) history.back(); // reloaded mid-exercise: drop the extra entry
 // An installed app can stay open for days: refresh when it comes back.
-const refresh = () => { if (!document.hidden && !flow) { load(); home(); } };
+let worker = null, checked = Date.now();
+const refresh = () => {
+  if (document.hidden) return;
+  if (worker && Date.now() - checked > 36e5) { checked = Date.now(); worker.update().catch(() => {}); }
+  if (!flow) { load(); home(); }
+};
 document.addEventListener('visibilitychange', refresh);
 addEventListener('focus', () => { if (homeDay !== day()) refresh(); });
 setInterval(() => { if (homeDay !== day()) refresh(); }, 30000);
 addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
 document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active work on iOS
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').then((r) => { worker = r; }).catch(() => {});

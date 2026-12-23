@@ -1,5 +1,5 @@
 import { make, draw, describe, MAX } from '../gen/patterns.js';
-import { h, onEnter } from '../ui.js';
+import { h, onEnter, chord } from '../ui.js';
 
 const COUNT = 5, LIMIT = 75000;
 export default {
@@ -13,7 +13,7 @@ export default {
     let submit = () => {}, choose = () => {};
     go.addEventListener('click', () => submit());
     onEnter(ctx, () => submit());
-    addEventListener('keydown', (e) => { if (/^[1-8]$/.test(e.key)) choose(e.key - 1); }, { signal: ctx.signal });
+    addEventListener('keydown', (e) => { if (!chord(e) && /^[1-8]$/.test(e.key)) choose(e.key - 1); }, { signal: ctx.signal });
     ctx.stage.append(grid); ctx.pad.append(opts, after);
     ctx.segments(COUNT);
     let right = 0, last;

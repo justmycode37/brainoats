@@ -38,6 +38,9 @@ function predictRows(g, dom) {
   if (dom.counts) {
     if (all((r) => r[0] + r[1] === r[2])) out.push(c[0] + c[1]);
     if (all((r) => r[0] - r[1] === r[2])) out.push(c[0] - c[1]);
+    if (all((r) => Math.abs(r[0] - r[1]) === r[2])) out.push(Math.abs(c[0] - c[1]));
+    const total = a[0] + a[1] + a[2], left = total - c[0] - c[1];
+    if (b[0] + b[1] + b[2] === total && dom.all.includes(left)) out.push(left);
   }
   return out;
 }
@@ -96,7 +99,7 @@ const SAY = {
   each: () => 'one of each in every row',
   step: (g, d) => {
     if (d.mod) { let k = (g[0][1] - g[0][0] + 8) % 8; const cw = k <= 4; if (!cw) k = 8 - k; return `turns ${k * 45}° ${cw ? 'clockwise' : 'anticlockwise'}`; }
-    return d.counts ? (g[0][1] > g[0][0] ? 'one more each step' : 'one fewer each step') : (g[0][1] > g[0][0] ? 'gets darker each step' : 'gets lighter each step');
+    return d.counts ? (g[0][1] > g[0][0] ? 'one more each step' : 'one fewer each step') : (g[0][1] > g[0][0] ? 'outlined, then shaded, then solid' : 'solid, then shaded, then outlined');
   },
   sum: () => 'first plus second makes the third',
   diff: () => 'first minus second makes the third',
@@ -132,7 +135,8 @@ function attribute(name, rule, dir) {
   for (let i = 0; i < 200; i++) {
     const g = d.set ? setGrid(rule, d.size) : RULES[rule](d, dir);
     const p = predict(g, d);
-    if (p.length === 1 && p[0] === g[2][2]) return g;
+    const dull = (rule === 'sum' || rule === 'diff') && new Set(g.map(String)).size < 3;
+    if (!dull && p.length === 1 && p[0] === g[2][2]) return g;
   }
   return null;
 }
@@ -218,8 +222,10 @@ export function make(level, last = {}) {
 /* ---------- drawing ---------- */
 
 const f1 = (n) => Math.round(n * 10) / 10;
-const FILL = ['fill="none"', 'fill="currentColor" fill-opacity=".28"', 'fill="currentColor"'];
-export function glyph(shape, x, y, r, fill, w = 4) {
+const FILL = ['fill="none"', 'fill="currentColor" fill-opacity=".28"', 'fill="currentColor"', 'fill="var(--cell)"'];
+// A backed glyph hides whatever is drawn behind it.
+export function glyph(shape, x, y, r, fill, w = 4, backed = false) {
+  if (backed) return glyph(shape, x, y, r, 3, w) + glyph(shape, x, y, r, fill, w);
   const a = `${FILL[fill]} stroke="currentColor" stroke-width="${w}" stroke-linejoin="round"`;
   const poly = (pts) => `<polygon points="${pts.map(([px, py]) => `${f1(x + px * r)},${f1(y + py * r)}`).join(' ')}" ${a}/>`;
   if (shape === 0) return `<circle cx="${x}" cy="${y}" r="${r}" ${a}/>`;
@@ -237,10 +243,10 @@ const polar = (k, r) => [f1(50 + r * Math.sin((k * Math.PI) / 4)), f1(50 - r * M
 export function draw(item, c) {
   let s = '';
   if (item.layout === 'objects') s = SPOTS[c.count].map(([x, y]) => glyph(c.shape, x, y, item.single ? 27 : 13, c.fill)).join('');
-  if (item.layout === 'nested') s = glyph(c.outer, 50, c.outer === 2 ? 54 : 50, c.outer === 3 ? 33 : 37, c.back) + glyph(c.inner, 50, c.outer === 2 ? 58 : 50, 11, c.core);
+  if (item.layout === 'nested') s = glyph(c.outer, 50, c.outer === 2 ? 54 : 50, c.outer === 3 ? 33 : 37, c.back) + glyph(c.inner, 50, c.outer === 2 ? 58 : 50, 12, c.core, 4, true);
   if (item.layout === 'dial') {
     const [hx, hy] = polar(c.hand, 25), [dx, dy] = polar(c.dot, 38);
-    s = `<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="3" stroke-opacity=".3"/><line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="10" fill="var(--cell)"/>${glyph(0, 50, 50, 10, c.core)}<circle cx="${dx}" cy="${dy}" r="8" fill="currentColor"/>`;
+    s = `<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="3" stroke-opacity=".3"/><line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>${glyph(0, 50, 50, 10, c.core, 4, true)}<circle cx="${dx}" cy="${dy}" r="8" fill="currentColor"/>`;
   }
   if (item.layout === 'lines') s = `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${STROKES.filter((_, i) => c.lines >> i & 1).join('')}</g>`;
   if (item.layout === 'cells') s = range(9).map((i) => `<rect x="${15 + (i % 3) * 25}" y="${15 + Math.floor(i / 3) * 25}" width="20" height="20" rx="4" fill="currentColor" fill-opacity="${c.cells >> i & 1 ? 1 : 0.1}"/>`).join('');

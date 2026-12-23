@@ -10,7 +10,7 @@ test('sequences: integers, bounded, and no simpler rule disagrees', () => {
   const seen = new Set();
   for (let lv = 1; lv <= S.MAX; lv++) for (let i = 0; i < 2000; i++) {
     const x = S.make(lv); seen.add(x.id);
-    assert.ok(x.terms.length >= 5 && x.terms.length <= 7);
+    assert.ok(x.terms.length >= 5 && x.terms.length <= 8);
     assert.ok([...x.terms, x.answer].every((t) => Number.isInteger(t) && Math.abs(t) <= 4000));
     assert.ok(S.predictions(x.terms).every((p) => p === x.answer), JSON.stringify(x));
     assert.ok(x.rule.length < 70, x.rule);

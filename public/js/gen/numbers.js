@@ -24,7 +24,7 @@ export const TYPES = [
   { id: 'sub33', from: 9, par: 8.5, gen: () => { const a = int(210, 990); return minus(a, int(35, a - 25)); } },
   { id: 'pct', from: 10, par: 6.5, gen: () => { const [p, m] = pick([[10, 10], [20, 5], [25, 4], [50, 2], [75, 4]]); const n = m * int(4, 30); return q(`${p}% of ${n}`, (p * n) / 100); } },
   { id: 'dec1', from: 11, par: 7.5, gen: () => { const a = int(12, 98), b = int(12, 98); return chance(0.5) ? q(`${tenth(a)} + ${tenth(b)}`, (a + b) / 10) : q(`${tenth(a + b)} − ${tenth(a)}`, b / 10); } },
-  { id: 'decmul', from: 12, par: 7, gen: () => { const a = int(2, 12), b = int(3, 9); return q(`${tenth(a)} × ${tenth(b)}`, (a * b) / 100); } },
+  { id: 'decmul', from: 12, par: 7, gen: () => { const a = pick([2, 3, 4, 5, 6, 7, 8, 9, 11, 12]), b = int(3, 9); return q(`${tenth(a)} × ${tenth(b)}`, (a * b) / 100); } },
   { id: 'mul21b', from: 13, par: 10, gen: () => mul(int(51, 98), int(6, 9)) },
   { id: 'sq', from: 13, par: 9, gen: () => { const a = int(13, 25); return q(`${a}²`, a * a); } },
   { id: 'gap', from: 14, par: 10, gen: () => { const a = int(6, 9), b = int(23, 79), c = int(23, 79); return chance(0.5) ? q(`? × ${a} = ${a * b}`, b) : q(`? − ${b} = ${c}`, b + c); } },
