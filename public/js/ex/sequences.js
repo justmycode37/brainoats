@@ -26,15 +26,17 @@ export default {
       ctx.say(`${q.terms.map(num).join(', ')}. What comes next?`);
       const stop = ctx.fill(i, LIMIT);
       let value = '';
-      const ok = await ctx.until((done) => {
+      const solved = () => /\d/.test(value) && Number(value.replace('−', '-')) === q.answer;
+      const result = await ctx.until((done) => {
         onKey = (k) => { value = typed(value, k, 6); slot.textContent = value || '?'; slot.classList.toggle('live', !!value); go.disabled = !/\d/.test(value); };
-        submit = () => { if (/\d/.test(value)) done(Number(value.replace('−', '-')) === q.answer); };
+        submit = () => { if (/\d/.test(value)) done('entered'); };
       }, LIMIT);
       stop(); onKey = submit = () => {};
-      ctx.trial(ok === true);
-      if (ok === true) { right++; slot.classList.add('good'); go.disabled = true; ctx.say('Right'); await ctx.wait(650); continue; }
+      const ok = solved(), late = result === 'time' ? 'Time’s up. ' : '';
+      ctx.trial(ok);
+      if (ok) { right++; slot.classList.add('good'); go.disabled = true; ctx.say('Right'); await ctx.wait(650); continue; }
       slot.textContent = num(q.answer); slot.classList.add('live', 'reveal');
-      note.textContent = q.rule; ctx.say(`The answer is ${num(q.answer)}. ${q.rule}`);
+      note.textContent = late + q.rule; ctx.say(`${late}The answer is ${num(q.answer)}. ${q.rule}`);
       go.textContent = 'Continue'; go.disabled = false;
       await ctx.until((done) => { submit = done; });
       submit = () => {};

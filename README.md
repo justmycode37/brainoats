@@ -10,8 +10,8 @@ Six short exercises, about six minutes a day. Static site, no dependencies, no t
 | Choice | Reason |
 | --- | --- |
 | Trains the target skills directly | Training transfers to closely related tasks, hardly at all to general ability (Sala et al. 2019; Soveri et al. 2017) |
-| Difficulty adapts to about 85% success (75% for Tiles and Glance) | Wilson et al. 2019; weighted staircase from Kaernbach 1991 |
-| Problem types are mixed, never blocked | Interleaved practice (Rohrer et al. 2020) |
+| Difficulty adapts to about 85% success (75% for Tiles and Glance; Echo moves a level on the number of slips) | Wilson et al. 2019, a result from learning models and simulations rather than from people; weighted staircase from Kaernbach 1991 |
+| Problem types are mixed; the first levels have fewer to mix | Interleaved practice (Rohrer et al. 2020) |
 | New items every time, with the rule shown after a miss | Generated items avoid memorised answers; inductive-reasoning training teaches the rules (Klauer & Phye 2008) |
 | Patterns use five rule families | Carpenter, Just & Shell 1990 |
 | Pattern options are balanced | Stops solving by picking the most common look |

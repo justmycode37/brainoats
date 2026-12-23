@@ -1,4 +1,4 @@
-// Weighted up/down staircase (Kaernbach 1991): with down/up = p/(1-p) it settles
+// Weighted up/down staircase: with down/up = p/(1-p) it settles
 // where the success rate is p. Steps start large and shrink after the first miss.
 export const fresh = (level) => ({ level, calibrating: true, boost: 2, run: 0 });
 

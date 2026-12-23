@@ -1,8 +1,7 @@
 import { int, pick, shuffle, sample, weighted } from '../rng.js';
 
-// 3×3 grids built from the rule families Carpenter, Just & Shell (1990) found in
-// matrix-reasoning tests. Every attribute is checked by `predict`: across rows and
-// down columns, all rules that fit must agree on the missing cell.
+// 3×3 grids. Every attribute is checked by `predict`: across rows and down columns,
+// all rules that fit must agree on the missing cell.
 
 export const MAX = 20;
 const ROWS = [0, 1, 2];
@@ -41,6 +40,9 @@ function predictRows(g, dom) {
     if (all((r) => Math.abs(r[0] - r[1]) === r[2])) out.push(Math.abs(c[0] - c[1]));
     const total = a[0] + a[1] + a[2], left = total - c[0] - c[1];
     if (b[0] + b[1] + b[2] === total && dom.all.includes(left)) out.push(left);
+    // The third as a fixed distance from the first or second, or always the same.
+    for (const j of [0, 1]) if (a[2] - a[j] === b[2] - b[j] && dom.all.includes(c[j] + a[2] - a[j])) out.push(c[j] + a[2] - a[j]);
+    if (a[2] === b[2]) out.push(a[2]);
   }
   return out;
 }
@@ -93,7 +95,7 @@ export const DOMAINS = {
   hand: dom(8, { mod: 8, ordered: true }), dot: dom(8, { mod: 8, ordered: true }),
   lines: { set: true, size: 7 }, cells: { set: true, size: 9 },
 };
-const LABEL = { shape: 'Shape', outer: 'Outer shape', inner: 'Inner shape', fill: 'Shading', core: 'Inner shading', back: 'Background', count: 'Number', hand: 'Hand', dot: 'Dot', lines: 'Lines', cells: 'Squares' };
+const LABEL = { shape: 'Shape', outer: 'Outer shape', inner: 'Inner shape', fill: 'Shading', core: 'Inner shading', back: 'Outer shading', count: 'Number', hand: 'Hand', dot: 'Dot', lines: 'Lines', cells: 'Squares' };
 const SAY = {
   same: () => 'stays the same across each row',
   each: () => 'one of each in every row',

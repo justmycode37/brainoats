@@ -32,8 +32,9 @@ export default {
       buttons.forEach((b, k) => { b.disabled = true; b.classList.add(k === q.correct ? 'good' : k === picked ? 'bad' : 'faded'); });
       blank.className = 'cell filled'; blank.innerHTML = draw(q, q.cells[8]); blank.setAttribute('aria-label', describe(q, q.cells[8]));
       if (ok) { right++; ctx.say('Right'); await ctx.wait(750); continue; }
-      note.replaceChildren(...q.rules.map((r) => h('span', null, r)));
-      after.hidden = false; ctx.pad.classList.add('explain'); ctx.say(`Not that one. ${q.rules.join(' ')}`);
+      const late = picked === 'time';
+      note.replaceChildren(...q.rules.map((r, k) => h('span', null, late && !k ? `Time’s up. ${r}` : r)));
+      after.hidden = false; ctx.pad.classList.add('explain'); ctx.say(`${late ? 'Time’s up.' : 'Not that one.'} ${q.rules.join(' ')}`);
       await ctx.until((done) => { submit = done; });
       submit = () => {};
     }

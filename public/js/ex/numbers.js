@@ -1,8 +1,8 @@
 import { make, check, MAX } from '../gen/numbers.js';
 import { h, keypad, typed, mark, press, chord } from '../ui.js';
-import { now } from '../clock.js';
+import { now, after } from '../clock.js';
 
-const LENGTH = 90000;
+const LENGTH = 90000, SETTLE = 450;
 export default {
   id: 'numbers', name: 'Numbers',
   hint: () => 'Solve as many as you can in 90 seconds. Answers submit themselves.',
@@ -23,24 +23,29 @@ export default {
       const width = q.text.length;
       text.textContent = q.text; text.dataset.size = width > 11 ? 's' : width > 8 ? 'm' : 'l';
       ctx.say(q.text);
-      let value = '', missed = false;
-      const show = () => { entry.textContent = value; };
+      let value = '', missed = false, settle = null;
+      const show = () => { entry.textContent = value; entry.classList.toggle('bad', !!settle); };
+      // A wrong entry stays up until typing stops, so its last digits don't start the second try.
+      const clear = () => { settle?.(); settle = null; value = ''; show(); };
+      const hold = () => { settle?.(); settle = after(SETTLE, clear); show(); };
       show();
       const start = now();
       const result = await ctx.until((done) => {
         onKey = (k) => {
           if (k === 'skip') return done('skip');
-          value = typed(value, k); show();
+          if (settle && k === 'back') return clear();
+          value = typed(value, k);
+          if (settle) return hold();
+          show();
           const c = check(value, q.answer);
           if (c === 'right') return done('right');
           if (c === 'wrong') {
             if (missed) return done('skip');
-            missed = true; value = ''; mark(entry, 'shake');
-            entry.textContent = '';
+            missed = true; hold(); mark(entry, 'shake'); ctx.say('Try again');
           }
         };
       }, end - now());
-      onKey = () => {};
+      onKey = () => {}; settle?.(); settle = null; entry.classList.remove('bad');
       if (result === 'right') {
         const took = now() - start;
         solved++; spent += took;
@@ -49,7 +54,7 @@ export default {
       } else {
         if (result === 'skip' || missed) ctx.trial(false);
         if (result === 'skip') {
-          entry.textContent = q.answer; entry.classList.add('reveal');
+          entry.textContent = q.answer; entry.classList.add('reveal'); ctx.say(`The answer is ${q.answer}`);
           await ctx.wait(1100); entry.classList.remove('reveal');
         }
       }

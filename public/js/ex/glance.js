@@ -1,4 +1,4 @@
-import { glance, GLANCE_MAX, CLUTTER, glanceMs } from '../gen/memory.js';
+import { glance, GLANCE_MAX, CLUTTER } from '../gen/memory.js';
 import { h, press, chord } from '../ui.js';
 
 const COUNT = 12;
@@ -27,14 +27,18 @@ export default {
     ctx.stage.append(field); ctx.pad.append(help, h('div', { class: 'shapes' }, shapes)); ctx.segments(COUNT);
     const phase = (p) => { field.dataset.phase = p; const s = p !== 'shape', l = p !== 'place'; shapes.forEach((b) => { b.disabled = s; }); targets.forEach((b) => { b.disabled = l; }); };
 
+    // Rings can start mid-exercise, after the intro: say so the first two times.
+    let tell = ctx.level() >= CLUTTER ? 0 : 2, right = 0, quickest = Infinity;
     for (let i = 0; i < COUNT; i++) {
       const q = glance(ctx.level());
       centre.innerHTML = SHAPE[q.shape];
       spots.forEach((s, k) => { s.className = `edge stim ${k === q.place ? 'target' : q.clutter ? 'decoy' : 'off'}`; });
       inner.forEach((s) => { s.className = `edge stim ${q.clutter ? 'decoy' : 'off'}`; });
       targets.forEach((t) => { t.className = 'spot'; }); shapes.forEach((b) => { b.className = 'shape'; });
-      help.textContent = ' '; phase('fix');
-      await ctx.wait(700 + Math.random() * 400);
+      const rings = q.clutter && tell-- > 0;
+      help.textContent = rings ? 'Ignore the rings' : ' '; if (rings) ctx.say('Ignore the rings');
+      phase('fix');
+      await ctx.wait((rings ? 1700 : 700) + Math.random() * 400);
       await ctx.frames(q.ms, () => phase('stim'), () => phase('noise'));
       await ctx.wait(300);
       phase('shape'); help.textContent = 'Which shape?'; ctx.say('Which shape?');
@@ -44,12 +48,13 @@ export default {
       const p = await ctx.until((done) => { locate = done; });
       locate = () => {};
       const ok = s === q.shape && p === q.place;
+      if (ok) { right++; quickest = Math.min(quickest, q.ms); }
       ctx.trial(ok); ctx.done(i); phase('answer');
       targets[q.place].classList.add('good'); if (p !== q.place) targets[p].classList.add('bad');
       shapes[q.shape].classList.add('good'); if (s !== q.shape) shapes[s].classList.add('bad');
       help.textContent = ' '; ctx.say(ok ? 'Right' : 'Not quite');
       await ctx.wait(ok ? 450 : 1100);
     }
-    return { metric: `${Math.round(glanceMs(ctx.level()))} ms` };
+    return { metric: `${right} of ${COUNT}`, detail: right ? `Fastest flash caught: ${Math.round(quickest)} ms` : '' };
   },
 };

@@ -18,3 +18,10 @@ test('sequences: integers, bounded, and no simpler rule disagrees', () => {
   assert.equal(seen.size, S.FAMILIES.length);
 });
 
+test('sequences: prime steps never also alternate towards another answer', () => {
+  const fam = S.FAMILIES.find((f) => f.id === 'steppr');
+  for (let i = 0; i < 500; i++) {
+    const t = fam.gen()[0], d = t.slice(1).map((x, k) => x - t[k]), g = d.slice(1).map((x, k) => x - d[k]);
+    if (g[0] === g[2] && g[1] === g[3]) assert.equal(g[4], g[0], t.join(' '));
+  }
+});

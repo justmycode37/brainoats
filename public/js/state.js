@@ -11,7 +11,7 @@ const isDay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 const finite = (n, lo, hi, or) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : or);
 
 function clean(raw) {
-  const s = { ex: {}, days: [], today: { day: '', done: [] } };
+  const s = { ex: {}, days: [], today: { day: '', done: [], results: {} } };
   for (const id of EXERCISES) {
     const e = raw?.ex?.[id] ?? {}, f = fresh(START[id]);
     s.ex[id] = {
@@ -23,16 +23,25 @@ function clean(raw) {
     };
   }
   if (Array.isArray(raw?.days)) s.days = raw.days.filter(isDay).slice(-400);
-  if (isDay(raw?.today?.day)) s.today = { day: raw.today.day, done: (Array.isArray(raw.today.done) ? raw.today.done : []).filter((x) => EXERCISES.includes(x)) };
+  if (isDay(raw?.today?.day)) {
+    s.today.day = raw.today.day;
+    s.today.done = (Array.isArray(raw.today.done) ? raw.today.done : []).filter((x) => EXERCISES.includes(x));
+    for (const id of s.today.done) {
+      const r = raw.today.results?.[id];
+      if (typeof r?.metric === 'string') s.today.results[id] = { metric: r.metric.slice(0, 40), before: finite(r.before, 1, 99, 1), after: finite(r.after, 1, 99, 1) };
+    }
+  }
   return s;
 }
 
 export let state = clean(null);
+let unsaved = false;
 export function load() {
+  if (unsaved) return state;
   try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch { /* keep what is in memory */ }
   return state;
 }
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: progress lasts for this visit */ } }
+export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); unsaved = false; } catch { unsaved = true; /* private mode: progress lasts for this visit */ } }
 
 // Memory alternates between two exercises so each one gets days off.
 export function plan(d = new Date()) {
@@ -45,12 +54,13 @@ export function remaining() {
 }
 export const doneOn = (d) => state.days.includes(d);
 
-export function record(id, session) {
+export function record(id, session, result) {
   const e = state.ex[id], d = day(), last = e.history.at(-1);
   if (last?.[0] === d) last[1] = e.stair.level; else e.history.push([d, e.stair.level]);
   if (session) {
-    if (state.today.day !== session) state.today = { day: session, done: [] };
+    if (state.today.day !== session) state.today = { day: session, done: [], results: {} };
     if (!state.today.done.includes(id)) state.today.done.push(id);
+    state.today.results[id] = { metric: result.metric, before: result.before, after: result.after };
   }
   save();
 }

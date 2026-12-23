@@ -11,7 +11,7 @@ const PRIMES = Array.from({ length: 80 }, (_, i) => i).filter(isPrime);
 // Each generator returns every term including the answer, which comes last.
 export const FAMILIES = [
   { id: 'add', from: 1, to: 5, gen: () => { const d = int(2, 9); return [build([int(1, 15)], 6, (a) => a.at(-1) + d), `Add ${d} each time.`]; } },
-  { id: 'sub', from: 2, to: 7, gen: () => { const d = int(3, 13); return [build([int(70, 120)], 6, (a) => a.at(-1) - d), `Subtract ${d} each time.`]; } },
+  { id: 'sub', from: 1, to: 7, gen: () => { const d = int(3, 13); return [build([int(70, 120)], 6, (a) => a.at(-1) - d), `Subtract ${d} each time.`]; } },
   { id: 'mul', from: 3, to: 8, gen: () => { const k = pick([2, 2, 3]); return [build([int(1, 6)], 6, (a) => a.at(-1) * k), `Multiply by ${k} each time.`]; } },
   { id: 'grow', from: 4, to: 10, gen: () => { const d = int(1, 6), g = int(1, 4); const a = build([int(1, 12)], 6, (x, i) => x.at(-1) + d + g * (i - 1)); return [a, `The step grows by ${g}: ${steps(a)}…`]; } },
   { id: 'zigzag', from: 5, to: 11, gen: () => { const u = int(5, 12), d = int(2, u - 2); return [build([int(4, 25)], 7, (a, i) => a.at(-1) + (i % 2 ? u : -d)), `Alternate +${u} and −${d}.`]; } },
@@ -35,7 +35,8 @@ export const FAMILIES = [
   { id: 'fibc', from: 15, gen: () => { const c = pick([-2, -1, 1, 2, 3]); return [build([int(2, 7), int(4, 9)], 7, (a, i) => a[i - 1] + a[i - 2] + c), `Add the two terms before it, then ${sg(c)}.`]; } },
   { id: 'fact', from: 16, gen: () => { const c = pick([0, 1, 2, -1]); return [build([int(2, 4)], 6, (a, i) => a.at(-1) * i + c), c ? `Multiply by 1, 2, 3…, then ${sg(c)} each time.` : 'Multiply by 1, then 2, then 3…']; } },
   { id: 'stepsq', from: 17, gen: () => { const s = int(1, 3); const a = build([int(1, 15)], 6, (x, i) => x.at(-1) + (s + i - 1) ** 2); return [a, `The steps are squares: ${steps(a)}…`]; } },
-  { id: 'steppr', from: 17, gen: () => { const s = int(0, 4); const a = build([int(1, 20)], 7, (x, i) => x.at(-1) + PRIMES[s + i - 1]); return [a, `The steps are primes: ${steps(a)}…`]; } },
+  // Not from 11: 11, 13, 17, 19, 23 also reads as +2, +4, +2, +4.
+  { id: 'steppr', from: 17, gen: () => { const s = int(0, 3); const a = build([int(1, 20)], 7, (x, i) => x.at(-1) + PRIMES[s + i - 1]); return [a, `The steps are primes: ${steps(a)}…`]; } },
   { id: 'trib', from: 18, gen: () => [build([int(1, 4), int(1, 6), int(2, 7)], 7, (a, i) => a[i - 1] + a[i - 2] + a[i - 3]), 'Each term is the sum of the three before it.'] },
   { id: 'lucas', from: 19, gen: () => [build([int(1, 4), int(3, 7)], 7, (a, i) => a[i - 1] + 2 * a[i - 2]), 'Add the previous term to twice the one before it.'] },
   { id: 'cycle', from: 20, gen: () => { const p = int(2, 6), c = int(1, 7); return [build([int(2, 6)], 8, (a, i) => [a.at(-1) - c, a.at(-1) + p, a.at(-1) * 2][i % 3]), `Repeat: +${p}, ×2, −${c}.`]; } },

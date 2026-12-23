@@ -18,6 +18,8 @@ const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const level = (id) => shown(state.ex[id].stair.level);
 
 let flow = null, homeDay = '';
+let stale = () => false; // true once a session left on an intro or summary belongs to an earlier day
+let outdated = false; // a new version is installed and waiting for a reload
 
 function show(screen, focus) {
   root.replaceChildren(screen);
@@ -57,7 +59,8 @@ function begin() {
 }
 
 function home() {
-  flow = null; homeDay = day(); say('');
+  flow = null; stale = () => false; homeDay = day(); say('');
+  if (outdated) return location.reload();
   const left = remaining(), done = doneOn(homeDay), part = !done && left.length < plan().length;
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
   const played = Object.keys(EX).some((id) => state.ex[id].history.length);
@@ -105,6 +108,19 @@ function intro(ex, signal, place) {
   });
 }
 
+// Keeps the screen on while an exercise runs. The browser drops the lock whenever the page hides.
+function stayAwake(signal) {
+  let lock = null;
+  const free = (l) => { l?.release().catch(() => {}); };
+  const ask = async () => {
+    if (document.hidden) return;
+    try { const l = await navigator.wakeLock.request('screen'); if (signal.aborted) free(l); else lock = l; } catch { /* unsupported or refused */ }
+  };
+  document.addEventListener('visibilitychange', ask, { signal });
+  signal.addEventListener('abort', () => free(lock), { once: true });
+  ask();
+}
+
 async function play(id, signal, sessionDay) {
   const ex = EX[id], ac = new AbortController(), stop = () => ac.abort();
   signal.addEventListener('abort', stop, { once: true });
@@ -145,12 +161,13 @@ async function play(id, signal, sessionDay) {
     done: (i) => bar.children[i].firstChild.classList.add('full'),
     reveal: (...els) => { if (motion()) els.forEach((e) => e.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' })); },
   };
-  say('');
+  say(''); stayAwake(ac.signal);
   show(h('main', { class: `play screen ${id}`, 'aria-label': ex.name }, h('div', { class: 'top' }, closeButton(), bar), stage, pad), root);
   try {
     const result = await ex.run(ctx);
-    record(id, sessionDay);
-    return { id, name: ex.name, before, after: level(id), ...result };
+    const r = { name: ex.name, before, after: level(id), ...result };
+    record(id, sessionDay, r);
+    return r;
   } finally { signal.removeEventListener('abort', stop); ac.abort(); }
 }
 
@@ -176,14 +193,20 @@ function solo(id) {
 }
 
 function session(ids) {
-  const today = day(), total = plan().length;
+  const today = day(), all = plan();
   run(async (signal) => {
-    const results = [];
+    // Just past midnight still counts for yesterday; the next morning is a new session.
+    let active = Date.now();
+    const overnight = () => day() !== today && Date.now() - active > 36e5;
     for (const [i, id] of ids.entries()) {
-      await intro(EX[id], signal, `${total - ids.length + i + 1} of ${total}`);
-      results.push(await play(id, signal, today));
+      if (overnight()) return leave();
+      stale = overnight;
+      await intro(EX[id], signal, `${all.length - ids.length + i + 1} of ${all.length}`);
+      stale = () => false; active = Date.now();
+      await play(id, signal, today);
     }
-    complete(today);
+    complete(today); active = Date.now(); stale = overnight;
+    const results = all.filter((id) => state.today.results[id]).map((id) => ({ name: EX[id].name, ...state.today.results[id] }));
     show(h('main', { class: 'intro screen' }, h('div', { class: 'top' }),
       h('div', { class: 'middle' }, title('Well done.'), h('p', { class: 'lead' }, 'See you tomorrow.'),
         h('ul', { class: 'results' }, results.map((r) => h('li', null, h('span', null, r.name), h('span', { class: 'dim' }, r.metric), h('span', { class: 'lv' }, levelText(r)))))),
@@ -205,11 +228,15 @@ let worker = null, checked = Date.now();
 const refresh = () => {
   if (document.hidden) return;
   if (worker && Date.now() - checked > 36e5) { checked = Date.now(); worker.update().catch(() => {}); }
-  if (!flow) { load(); home(); }
+  if (!flow) { load(); home(); } else if (stale()) leave();
 };
 document.addEventListener('visibilitychange', refresh);
 addEventListener('focus', () => { if (homeDay !== day()) refresh(); });
 setInterval(() => { if (homeDay !== day()) refresh(); }, 30000);
 addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
 document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active work on iOS
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').then((r) => { worker = r; }).catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const sw = navigator.serviceWorker, updating = !!sw.controller;
+  sw.register('/sw.js').then((r) => { worker = r; }).catch(() => {});
+  if (updating) sw.addEventListener('controllerchange', () => { outdated = true; if (!flow) home(); });
+}
