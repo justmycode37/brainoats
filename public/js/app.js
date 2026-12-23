@@ -63,7 +63,6 @@ function home() {
   if (outdated) return location.reload();
   const left = remaining(), done = doneOn(homeDay), part = !done && left.length < plan().length;
   const date = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
-  const played = Object.keys(EX).some((id) => state.ex[id].history.length);
   show(h('main', { class: 'home screen' },
     h('header', null, h('p', { class: 'dim' }, date), title(done ? 'Done for today.' : greeting())),
     week(),
@@ -71,12 +70,12 @@ function home() {
       h('button', { class: `pill${done ? ' quiet' : ''}`, type: 'button', onclick: begin }, done ? 'Go again' : part ? 'Continue' : 'Begin'),
       h('p', { class: 'dim small' }, part ? `${left.length} to go` : 'About six minutes')),
     h('section', { 'aria-label': 'Practice' },
-      h('div', { class: 'head dim small' }, h('h2', null, 'Practice'), played && h('span', null, 'Level')),
+      h('h2', { class: 'head dim small' }, 'Practice'),
       h('ul', { class: 'list' }, Object.values(EX).map((ex) => {
         const e = state.ex[ex.id];
         return h('li', null, h('button', { type: 'button', onclick: () => solo(ex.id), 'aria-label': e.history.length ? `${ex.name}, level ${level(ex.id)}` : ex.name },
-          h('span', null, ex.name), spark(e.history), h('span', { class: 'lv dim' }, e.history.length ? level(ex.id) : ''),
-          h('span', { class: 'chev', html: '<svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' })));
+          h('span', { class: 'name' }, ex.name),
+          h('span', { class: 'foot dim' }, h('span', null, e.history.length ? `Level ${level(ex.id)}` : 'New'), spark(e.history))));
       }))),
     h('footer', { class: 'dim small' }, 'Progress stays on this device.')));
 }
