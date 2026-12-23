@@ -4,7 +4,7 @@ import { int, pick, shuffle, sample, weighted } from '../rng.js';
 // matrix-reasoning tests. Every attribute is checked by `predict`: across rows and
 // down columns, all rules that fit must agree on the missing cell.
 
-export const MAX = 25;
+export const MAX = 20;
 const ROWS = [0, 1, 2];
 
 /* ---------- rules on ordinary values ---------- */
@@ -211,7 +211,7 @@ function attempt(lv, lastLayout) {
 }
 
 export function make(level, last = {}) {
-  const lv = Math.min(20, Math.floor(level));
+  const lv = Math.floor(level);
   for (;;) { const item = attempt(lv, last.layout); if (item) return item; }
 }
 

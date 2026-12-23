@@ -1,5 +1,5 @@
 import { echo, echoSpec, echoStep } from '../gen/memory.js';
-import { h, press, mark } from '../ui.js';
+import { h, press, mark, ownKeys } from '../ui.js';
 import { state } from '../state.js';
 
 const WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
@@ -13,7 +13,7 @@ export default {
     board.style.setProperty('--side', 3);
     let hit = () => {};
     const button = press(h('button', { class: 'match', type: 'button' }, 'Match'), () => hit());
-    addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); hit(); } }, { signal: ctx.signal });
+    addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !ownKeys(e)) { e.preventDefault(); hit(); } }, { signal: ctx.signal });
     ctx.stage.append(board);
     ctx.pad.append(h('p', { class: 'caption' }, `Same as ${WORD[q.n]} steps ago`), button);
     ctx.segments(1);

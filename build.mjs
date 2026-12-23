@@ -5,7 +5,7 @@ await rm('dist', { recursive: true, force: true });
 await cp('public', 'dist', { recursive: true });
 const files = (await readdir('dist', { recursive: true, withFileTypes: true }))
   .filter((f) => f.isFile() && f.name !== 'sw.js' && f.name !== 'og.png' && !f.name.startsWith('.'))
-  .map((f) => `${f.parentPath}/${f.name}`.replace(/^dist/, '')).sort();
+  .map((f) => `${f.parentPath ?? f.path}/${f.name}`.replace(/^dist/, '')).sort();
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(await readFile(`dist${f}`));
 const list = files.map((f) => (f === '/index.html' ? '/' : f));

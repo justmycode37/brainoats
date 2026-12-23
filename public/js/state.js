@@ -2,7 +2,7 @@ import { fresh } from './staircase.js';
 
 const KEY = 'brainoats.v1';
 export const EXERCISES = ['numbers', 'sequences', 'patterns', 'tiles', 'echo', 'glance'];
-const MAX = { numbers: 30, sequences: 25, patterns: 25, tiles: 22, echo: 15, glance: 22 };
+const MAX = { numbers: 30, sequences: 20, patterns: 20, tiles: 22, echo: 15, glance: 22 };
 const START = { numbers: 3, sequences: 2, patterns: 2, tiles: 2, echo: 1, glance: 3 };
 
 export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -17,7 +17,7 @@ function clean(raw) {
     s.ex[id] = {
       stair: {
         level: finite(e.stair?.level, 1, MAX[id], f.level), calibrating: e.stair?.calibrating !== false,
-        boost: finite(e.stair?.boost, 1, 4, f.boost), run: finite(e.stair?.run, 0, 1e6, 0),
+        boost: finite(e.stair?.boost, 1, 2, f.boost), run: finite(e.stair?.run, 0, 1e6, 0),
       },
       history: Array.isArray(e.history) ? e.history.filter((h) => Array.isArray(h) && isDay(h[0]) && Number.isFinite(h[1])).slice(-60) : [],
     };

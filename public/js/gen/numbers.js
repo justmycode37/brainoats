@@ -45,9 +45,10 @@ export function make(level, last = {}) {
   return { ...item, id: t.id, par: t.par * 1000 * 0.95 ** Math.max(0, level - 20) };
 }
 
-const norm = (s) => s.replace(/^0+(?=\d)/, '').replace(/^0\./, '.');
+// Wrong as soon as the entry can no longer become the answer.
+const norm = (s) => s.replace(/^0+(?=\d)/, '').replace(/^0(\.|$)/, '$1');
 export function check(entry, answer) {
   const e = norm(entry), a = norm(answer);
   if (e === a) return 'right';
-  return e.length >= a.length ? 'wrong' : 'partial';
+  return a.startsWith(e) ? 'partial' : 'wrong';
 }

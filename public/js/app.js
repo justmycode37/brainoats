@@ -191,11 +191,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') leave(); });
 
 /* ---------- start-up ---------- */
 
-if (history.state?.flow) history.replaceState(null, '');
 load(); home();
+if (history.state?.flow) history.back(); // reloaded mid-exercise: drop the extra entry
 // An installed app can stay open for days: refresh when it comes back.
 const refresh = () => { if (!document.hidden && !flow) { load(); home(); } };
 document.addEventListener('visibilitychange', refresh);
+addEventListener('focus', () => { if (homeDay !== day()) refresh(); });
+setInterval(() => { if (homeDay !== day()) refresh(); }, 30000);
 addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
 document.addEventListener('touchstart', () => {}, { passive: true }); // lets :active work on iOS
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});

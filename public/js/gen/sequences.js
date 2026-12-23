@@ -1,6 +1,6 @@
 import { int, pick, chance, unlocked } from '../rng.js';
 
-export const MAX = 25;
+export const MAX = 20;
 export const num = (n) => String(n).replace('-', '−');
 const sg = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 const build = (first, n, next) => { const a = [...first]; while (a.length < n) a.push(next(a, a.length)); return a; };
@@ -56,7 +56,7 @@ export function predictions(t) {
 }
 
 export function make(level, last = {}) {
-  const lv = Math.min(20, Math.floor(level));
+  const lv = Math.floor(level);
   for (;;) {
     const fam = unlocked(FAMILIES, lv, last.id);
     const [all, rule] = fam.gen();

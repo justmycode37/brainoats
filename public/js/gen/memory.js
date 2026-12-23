@@ -36,7 +36,8 @@ export function echoStep({ level, calibrating }, errors) {
 
 /* Glance: a centre shape and an edge target, shown ever more briefly. */
 export const GLANCE_MAX = 22;
+export const CLUTTER = 8;
 export const glanceMs = (level) => Math.max(16, 500 * 0.85 ** (level - 1));
-export const glance = (level) => ({ shape: int(0, 1), place: int(0, 7), ms: glanceMs(level), clutter: level >= 8 });
+export const glance = (level) => ({ shape: int(0, 1), place: int(0, 7), ms: glanceMs(level), clutter: level >= CLUTTER });
 
 export { shuffle };

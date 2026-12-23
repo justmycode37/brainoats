@@ -116,13 +116,13 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 @keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
 
 .sequences .stage { gap: 20px; }
-.terms { display: flex; justify-content: center; align-items: baseline; gap: .62em; font-size: clamp(16px, calc(100cqw / (var(--chars) * .62)), 40px); font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.terms { display: flex; justify-content: center; align-items: baseline; gap: .62em; font-size: 22px; font-size: clamp(16px, calc(100cqw / (var(--chars) * .62)), 40px); font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 .slot { min-width: 1.5em; text-align: center; color: var(--dim); font-weight: 400; border-bottom: 2px solid var(--line); }
 .slot.live { color: var(--text); font-weight: 600; }
 .slot.good, .slot.reveal { color: var(--accent); border-color: var(--accent); }
 .sequences .note { min-height: 42px; max-width: 320px; }
 
-.matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(100cqw, 100cqh - 12px, 320px); }
+.matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 300px; width: min(100cqw, 100cqh - 12px, 320px); }
 .cell { --cell: var(--fill); display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: var(--fill); min-width: 0; }
 .cell svg { width: 84%; height: 84%; }
 .blank { background: none; box-shadow: inset 0 0 0 2px var(--line); color: var(--dim); font-size: 26px; }
@@ -138,7 +138,7 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .after .note { font-size: 14px; }
 .after .note span { display: block; }
 
-.board { display: grid; grid-template-columns: repeat(var(--side), 1fr); gap: clamp(5px, calc(30px / var(--side)), 10px); width: min(100cqw, 100cqh - 12px, 380px); }
+.board { display: grid; grid-template-columns: repeat(var(--side), 1fr); gap: clamp(5px, calc(30px / var(--side)), 10px); width: 300px; width: min(100cqw, 100cqh - 12px, 380px); }
 .tile { aspect-ratio: 1; border-radius: clamp(7px, calc(50px / var(--side)), 16px); background: var(--tile); min-width: 0; }
 .tile.lit { background: var(--accent); }
 .tile.missed { box-shadow: inset 0 0 0 3px var(--accent); }
@@ -148,7 +148,7 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .match:active { background: var(--press); }
 .match.good { background: var(--button); color: #fff; transition: none; }
 
-.field { position: relative; width: min(100cqw, 100cqh - 12px, 380px); aspect-ratio: 1; border-radius: 32px; background: var(--fill); }
+.field { position: relative; width: 300px; width: min(100cqw, 100cqh - 12px, 380px); aspect-ratio: 1; border-radius: 32px; background: var(--fill); }
 .field > * { position: absolute; transform: translate(-50%, -50%); }
 .mid { width: 13%; } .edge { width: 8%; aspect-ratio: 1; }
 .mid svg, .edge svg { width: 100%; height: auto; }
@@ -180,6 +180,14 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
   .intro .middle { flex: 0 1 auto; padding: 60px 0; }
   .intro .bottom, .start .pill { width: 280px; margin-inline: auto; }
   h1 { font-size: 48px; }
+}
+/* short phones: the explanation takes the place of the options you didn't pick */
+@media (max-height: 640px) and (orientation: portrait) {
+  .after { min-height: 0; }
+  .after[hidden] { display: none !important; }
+  .explain .options { display: flex; justify-content: center; }
+  .explain .options .cell { width: 76px; }
+  .explain .options .faded { display: none; }
 }
 /* phones on their side: stage left, controls right */
 @media (orientation: landscape) and (max-height: 520px) {

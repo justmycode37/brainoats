@@ -40,6 +40,9 @@ test('numbers: entry checking', () => {
   assert.equal(N.check('0.35', '0.36'), 'wrong');
   assert.equal(N.check('19', '21'), 'wrong');
   assert.equal(N.check('', '21'), 'partial');
+  assert.equal(N.check('95', '105'), 'wrong');
+  assert.equal(N.check('21', '2.1'), 'wrong');
+  assert.equal(N.check('10', '105'), 'partial');
   assert.equal(N.check('021', '21'), 'right');
 });
 

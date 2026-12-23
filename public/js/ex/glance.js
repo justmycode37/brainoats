@@ -1,4 +1,4 @@
-import { glance, GLANCE_MAX, glanceMs } from '../gen/memory.js';
+import { glance, GLANCE_MAX, CLUTTER, glanceMs } from '../gen/memory.js';
 import { h, press } from '../ui.js';
 
 const COUNT = 12;
@@ -8,7 +8,7 @@ const NOISE = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4l32 32M3
 
 export default {
   id: 'glance', name: 'Glance',
-  hint: () => 'A shape flashes in the middle and a dot at the edge. Catch both.',
+  hint: (level) => `A shape flashes in the middle and a solid dot at the edge. Catch both${level >= CLUTTER ? ', and ignore the rings' : ''}.`,
   tuning: { up: 0.25, p: 0.75, max: GLANCE_MAX, calibrate: 1.5 },
   async run(ctx) {
     const at = (r, k) => { const a = (k * Math.PI) / 4; return [50 + r * Math.sin(a), 50 - r * Math.cos(a)]; };

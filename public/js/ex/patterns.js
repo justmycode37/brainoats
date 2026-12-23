@@ -1,7 +1,7 @@
 import { make, draw, describe, MAX } from '../gen/patterns.js';
 import { h, onEnter } from '../ui.js';
 
-const COUNT = 5;
+const COUNT = 5, LIMIT = 75000;
 export default {
   id: 'patterns', name: 'Patterns',
   hint: () => 'Choose the tile that completes the grid.',
@@ -18,15 +18,14 @@ export default {
     ctx.segments(COUNT);
     let right = 0, last;
     for (let i = 0; i < COUNT; i++) {
-      const lv = ctx.level(), q = make(lv, last); last = q;
+      const q = make(ctx.level(), last); last = q;
       const blank = h('div', { class: 'cell blank', role: 'img', 'aria-label': 'Missing' }, '?');
       grid.replaceChildren(...q.cells.slice(0, 8).map((c) => h('div', { class: 'cell', role: 'img', 'aria-label': describe(q, c), html: draw(q, c) })), blank);
       const buttons = q.options.map((o, k) => h('button', { class: 'cell', type: 'button', 'aria-label': describe(q, o), html: draw(q, o), onclick: () => choose(k) }));
       opts.replaceChildren(...buttons);
-      after.hidden = true; ctx.reveal(grid, opts);
-      const limit = Math.max(50, 75 - 5 * Math.max(0, lv - 20)) * 1000;
-      const stop = ctx.fill(i, limit);
-      const picked = await ctx.until((done) => { choose = (k) => { if (k < buttons.length) done(k); }; }, limit);
+      after.hidden = true; ctx.pad.classList.remove('explain'); ctx.reveal(grid, opts);
+      const stop = ctx.fill(i, LIMIT);
+      const picked = await ctx.until((done) => { choose = (k) => { if (k < buttons.length) done(k); }; }, LIMIT);
       stop(); choose = () => {};
       const ok = picked === q.correct;
       ctx.trial(ok);
@@ -34,7 +33,7 @@ export default {
       blank.className = 'cell filled'; blank.innerHTML = draw(q, q.cells[8]); blank.setAttribute('aria-label', describe(q, q.cells[8]));
       if (ok) { right++; ctx.say('Right'); await ctx.wait(750); continue; }
       note.replaceChildren(...q.rules.map((r) => h('span', null, r)));
-      after.hidden = false; ctx.say(`Not that one. ${q.rules.join(' ')}`);
+      after.hidden = false; ctx.pad.classList.add('explain'); ctx.say(`Not that one. ${q.rules.join(' ')}`);
       await ctx.until((done) => { submit = done; });
       submit = () => {};
     }

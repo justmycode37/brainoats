@@ -13,10 +13,11 @@ export function h(tag, props, ...kids) {
 
 // Fires on touch-down for speed, and still works from a keyboard or screen reader.
 export function press(el, fn) {
+  // Touch fires pointerleave before click, so only the click itself may clear the flag.
+  // Keyboard clicks have detail 0 and never follow a pointerdown.
   let handled = false;
   el.addEventListener('pointerdown', (e) => { if (e.button || el.disabled) return; handled = true; fn(e); });
-  for (const t of ['pointercancel', 'pointerleave']) el.addEventListener(t, () => { handled = false; });
-  el.addEventListener('click', (e) => { if (handled) { handled = false; return; } fn(e); });
+  el.addEventListener('click', (e) => { if (handled && e.detail) { handled = false; return; } fn(e); });
   return el;
 }
 
@@ -44,4 +45,6 @@ export const typed = (entry, k, max = 7) => {
   if (k === '.' && entry.includes('.')) return entry;
   return entry.length >= max ? entry : entry + k;
 };
-export const onEnter = (ctx, fn) => addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); fn(); } }, { signal: ctx.signal });
+// Focused controls that must keep Enter and Space for themselves.
+export const ownKeys = (e) => !!e.target.closest?.('.close, .text, .cell');
+export const onEnter = (ctx, fn) => addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat && !ownKeys(e)) { e.preventDefault(); fn(); } }, { signal: ctx.signal });
