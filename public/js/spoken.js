@@ -5,6 +5,8 @@ const UNITS = {
   fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
   twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
 };
+// Everyday words that only sound like numbers. In a sentence ("wait for it") they mean themselves.
+const LOOSE = new Set(['oh', 'o', 'won', 'to', 'too', 'tree', 'free', 'for', 'fore', 'sicks', 'sics', 'ate', 'nein']);
 const SCALES = { hundred: 100, thousand: 1000 };
 const POINT = new Set(['point', 'dot', 'decimal']);
 const OPERATORS = new Set(['+', '-', '−', '*', '×', 'x', '/', '÷', '%', 'plus', 'minus', 'times', 'by', 'divided', 'over', 'of', 'percent', 'squared']);
@@ -62,7 +64,7 @@ export function parse(text) {
     const n = number(ws, i);
     if (n) {
       // Numbers next to an operator are the problem being read out, not an answer.
-      found.push({ ...n, operand: after || OPERATORS.has(ws[n.end]) });
+      found.push({ ...n, operand: after || OPERATORS.has(ws[n.end]), loose: ws.slice(i, n.end).some((w) => LOOSE.has(w)), last: n.end === ws.length || whole(ws[n.end]) !== null });
       after = false; i = n.end; continue;
     }
     after = OPERATORS.has(ws[i]);
@@ -70,14 +72,15 @@ export function parse(text) {
     else if (!after && !FILLER.has(ws[i]) && !POINT.has(ws[i])) chatter = true;
     i++;
   }
-  return { ws, found, skip, chatter };
+  return { ws, found: found.filter((f) => !f.loose || (f.last && !chatter)), skip, chatter };
 }
 
 // The words after those both have in common.
 const beyond = (ws, old) => { let k = 0; while (k < old.length && ws[k] === old[k]) k++; return ws.slice(k); };
 
 // What was said since `before`. Recognisers rewrite and glue words as they go ("4 2" → "42", "42 15" → "4215").
-export function rest(text, before) {
+// Once `stale`, a different number in the same place is new speech rather than a rewrite.
+export function rest(text, before, stale = false) {
   if (!before) return text;
   const { ws, found } = parse(text), old = parse(before);
   if (!old.found.length) return beyond(ws, old.ws).join(' ');
@@ -96,35 +99,36 @@ export function rest(text, before) {
     }
     seen = all;
   }
+  if (stale && found.length <= old.found.length) return text;
   const last = found[old.found.length - 1];
   return last ? beyond(ws.slice(last.end), tail).join(' ') : '';
 }
 
 const same = (a, b) => Number(a) === Number(b);
+// The numbers that could be an answer. "Forty-two too" is still forty-two.
+function numbers({ found }) {
+  const said = found.filter((f) => !f.operand);
+  while (said.length > 1 && said.at(-1).loose && !said.at(-2).loose && said.at(-2).digits.length > 1) said.pop();
+  return said;
+}
+// The last number counts, also when it came digit by digit or in pairs: "one oh five", "seventy-six forty-four".
+const runs = (said) => said.map((_, i) => said.slice(i).map((f) => f.digits).join(''));
 // "Fifteen" and "fifty" are easy to mix up.
 const alike = (a, b) => [[a, b], [b, a]].some(([teen, ty]) => /1[3-9]$/.test(teen) && ty === `${teen.slice(0, -2)}${teen.at(-1)}0`);
 
 // `texts` are the recogniser's guesses, best first. The others only help when the best one isn't clear:
 // they often hold a number ten off, which would turn a real mistake into a right answer.
-export function judge(texts, answer) {
+// Numbers in `known`, such as the problem itself, are never a wrong answer.
+export function judge(texts, answer, known = '') {
   const parsed = texts.map(parse), best = parsed[0];
   if (!best) return { kind: 'none' };
-  const said = best.found.filter((f) => !f.operand), value = said.at(-1)?.digits;
+  const said = numbers(best), value = said.at(-1)?.digits;
   const unsure = !said.length || best.chatter || alike(value, answer);
-  for (const { found } of unsure ? parsed : [best]) {
-    for (let i = 0; i < found.length; i++) {
-      // Also digit by digit or in pairs: "one oh five", "seventy-six forty-four".
-      let run = '';
-      for (let j = i; j < found.length && !found[j].operand && !run.includes('.'); j++) {
-        run += found[j].digits;
-        if (same(run, answer)) return { kind: 'right', value: answer };
-      }
-    }
-  }
+  if ((unsure ? parsed : [best]).some((p) => runs(numbers(p)).some((r) => same(r, answer)))) return { kind: 'right', value: answer };
   if (best.skip && !best.chatter) return { kind: 'skip' };
   if (!said.length || best.chatter) return { kind: 'none' };
-  const runs = said.map((_, i) => said.slice(i).map((f) => f.digits).join(''));
-  return { kind: runs.some((r) => unfinished(r, answer)) ? 'partial' : 'wrong', value };
+  if (parse(known).found.some((f) => same(f.digits, value))) return { kind: 'none' };
+  return { kind: runs(said).some((r) => unfinished(r, answer)) ? 'partial' : 'wrong', value };
 }
 
 // "Twenty" on the way to 25, "one hundred" on the way to 125, "three" on the way to 3.5.

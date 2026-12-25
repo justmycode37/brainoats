@@ -57,10 +57,29 @@ test('spoken: only a clear number is wrong', () => {
   assert.equal(judge([], '4').kind, 'none');
 });
 
+test('spoken: talk with number-like words is not an answer', () => {
+  for (const [s, a] of [['wait for it', '4'], ['what is this for', '4'], ['I have to think', '2'], ['I need to go', '2'], ['I ate lunch', '8'], ['one of them', '1'], ['oh no', '10']]) assert.notEqual(kind(s, a), 'right', s);
+  for (const s of ['for', 'for for', 'oh 4']) assert.equal(kind(s, '4'), 'right', s);
+  assert.equal(kind('I think its for', '4'), 'right');
+  assert.equal(kind('42 too', '42'), 'right');
+  assert.equal(kind('55 56 57', '56'), 'wrong');
+  assert.equal(kind('is it 16 or 17', '16'), 'none');
+});
+
+test('spoken: reading the problem aloud is not an answer', () => {
+  for (const [s, p, a] of [['x times 6 = 162', '? × 6 = 162', '27'], ['times 6 equals 162', '? × 6 = 162', '27'], ['x - 36 = 47', '? − 36 = 47', '83'], ['20% of 60', '20% of 60', '12'], ['three quarters', '3/4 of 24', '18']]) {
+    assert.equal(judge([s], a, p).kind, 'none', s);
+    assert.equal(judge([`${s} ${a}`], a, p).kind, 'right', s);
+    assert.equal(judge([String(Number(a) + 1)], a, p).kind, 'wrong', a);
+  }
+  assert.equal(judge(['the answer is 56'], '17', '9 + 8 , 56').kind, 'none');
+});
+
 test('spoken: what was already dealt with is left out', () => {
   const left = (text, before) => parse(rest(text, before)).found.map((f) => f.digits).join(' ');
   for (const [text, before, want] of [['42', '', '42'], ['42', '42', ''], ['42', '4 2', ''], ['42', 'forty to', ''], ['42 15', '42', '15'], ['4215', '42', '15'], ['42 15', '4 2', '15'], ['25', '20', '5'], ['20 5', '20', '5'],
     ['125', '100', '25'], ['43', '42', ''], ['43 15', '42', '15'], ['4', '42', ''], ['', '42', ''], ['42 42', '42', '42'], ['3.5 7', '3.5', '7'], ['the answer is 7', 'the', '7']]) assert.equal(left(text, before), want, `${text} after ${before}`);
   for (const [text, before] of [['skip', 'skip'], ['42 skip', '42 skip'], ['skip 9', 'skip'], ['42 skip 9', '42 skip']]) assert.equal(parse(rest(text, before)).skip, false, text);
+  assert.equal(rest('12', '56', true), '12');
   assert.equal(parse(rest('skip skip', 'skip')).skip, true);
 });

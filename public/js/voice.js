@@ -5,17 +5,18 @@ import { rest } from './spoken.js';
 
 const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
 export const supported = !!Recognition;
-// Android ends after every phrase anyway, and repeats itself when asked to keep going.
-const CONTINUOUS = !/android/i.test(navigator.userAgent);
+// Android ends after every phrase anyway, and repeats itself when asked to keep going. Its desktop mode says Linux.
+const CONTINUOUS = !(/android/i.test(navigator.userAgent) || (/linux/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0));
 const PROBLEMS = {
   'not-allowed': 'Mic is blocked', 'service-not-allowed': 'Voice not allowed', 'audio-capture': 'No mic found',
-  network: 'Voice is offline', 'language-not-supported': 'No English voice',
+  again: 'Tap to listen', network: 'Voice is offline', 'language-not-supported': 'No English voice',
 };
 
 // Listens until told to stop. Browsers end a session on their own after a pause or a minute, so it starts again.
 export function listener({ signal, heard = () => {}, changed = () => {} }) {
-  let rec = null, wanted = false, results = [], base = 0, before = '', failures = 0, retry = null, status = 'off';
+  let rec = null, wanted = false, results = [], base = 0, before = '', dealt = 0, carry = '', worked = false, failures = 0, retry = null, status = 'off';
   const set = (s, problem) => { status = s; changed(s, problem); };
+  const news = (alt) => rest(text(base, alt), before, performance.now() - dealt > 2000);
   const text = (from, alt = 0) => results.slice(from).map((r, i, all) => (i === all.length - 1 ? r[alt] ?? r[0] : r[0]).transcript).join(' ');
 
   function open() {
@@ -24,20 +25,24 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
     const r = new Recognition();
     let live = 0, got = false, problem = null;
     r.lang = 'en-US'; r.continuous = CONTINUOUS; r.interimResults = true; r.maxAlternatives = 5;
-    r.onstart = () => { if (rec !== r) return; live = performance.now(); set('on'); };
+    r.onstart = () => { if (rec !== r) return; live = performance.now(); worked = true; set('on'); };
     r.onresult = (e) => {
       if (rec !== r) return;
       got = true; results = Array.from(e.results);
       if (base >= results.length) return;
       const last = results.at(-1), texts = [];
-      for (let i = 0; i < Math.max(1, last.length); i++) texts.push(rest(text(base, i), before));
+      for (let i = 0; i < Math.max(1, last.length); i++) texts.push(`${carry} ${news(i)}`);
       heard(texts, last.isFinal);
     };
     r.onerror = (e) => { problem = e.error; };
     r.onend = () => {
       if (rec !== r) return;
+      // A pause can end the session halfway: "twenty", then "five" in the next one.
+      carry = `${carry} ${news(0)}`.trim();
       rec = null; results = []; base = 0; before = '';
       if (!wanted) return;
+      // Some browsers only start listening on a tap, so a restart can be refused.
+      if (problem === 'not-allowed' && worked) return fail('again');
       if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(problem)) return fail(problem);
       // A session that ends in silence is normal. One that keeps ending at once is not.
       failures = got || (live && performance.now() - live > 1000 && (!problem || problem === 'no-speech')) ? 0 : failures + 1;
@@ -49,10 +54,10 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
   }
   function close() {
     retry?.(); retry = null;
-    const r = rec; rec = null; results = []; base = 0; before = '';
+    const r = rec; rec = null; results = []; base = 0; before = carry = '';
     try { r?.abort(); } catch { /* already over */ }
   }
-  function fail(problem) { wanted = false; close(); set('failed', PROBLEMS[problem] ?? 'Voice unavailable'); }
+  function fail(problem) { wanted = worked = false; close(); set('failed', PROBLEMS[problem] ?? 'Voice unavailable'); }
 
   const api = {
     get status() { return status; },
@@ -61,7 +66,7 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
     // Everything heard so far is dealt with. Unfinished results keep changing, so remember what they said.
     consume() {
       const n = results.findIndex((r) => !r.isFinal);
-      base = n < 0 ? results.length : n; before = text(base);
+      base = n < 0 ? results.length : n; before = text(base); dealt = performance.now(); carry = '';
     },
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) close(); else if (wanted) { set('starting'); open(); } }, { signal });
@@ -102,6 +107,7 @@ export function option(signal) {
   const { button, show } = control({ ...LABELS, on: 'Voice is on' });
   const mic = listener({ signal, changed: (s, p) => {
     if (s === 'on') { mic.stop(); show('on'); } else if (s !== 'off') show(s, p);
+    if (s === 'failed') remember(false);
   } });
   if (state.voice) show('on');
   button.addEventListener('click', () => {

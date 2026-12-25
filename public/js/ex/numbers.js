@@ -30,7 +30,7 @@ export default {
     ctx.fill(0, LENGTH);
 
     const end = now() + LENGTH;
-    let last, solved = 0, spent = 0;
+    let last, solved = 0, spent = 0, revealed = '';
     while (now() < end) {
       const q = make(ctx.level(), last); last = q;
       const width = q.text.length;
@@ -54,7 +54,7 @@ export default {
           if (k === 'skip') return done('skip');
           // Typing takes over from whatever was being said.
           settled(); heardAt = 0; voice?.mic.consume();
-          if (spoken) { spoken = false; if (!settle) value = ''; }
+          if (spoken) { spoken = false; clear(); }
           if (settle && k === 'back') return clear();
           value = typed(value, k);
           if (settle) return hold();
@@ -66,10 +66,11 @@ export default {
         onVoice = (texts, final) => {
           // Too soon to be about this problem: the end of the previous answer.
           if (now() - start < LATE) return voice.mic.consume();
-          const r = judge(texts, q.answer);
+          // A screen reader may be reading out the problem or the last answer.
+          const r = judge(texts, q.answer, `${q.text} , ${revealed}`);
           settled();
           if (r.kind === 'none') {
-            if (spoken) { spoken = false; value = ''; show(); }
+            if (spoken && !settle) { spoken = false; value = ''; show(); }
             if (final) voice.mic.consume(); // finished talk that wasn't an answer
             return;
           }
@@ -82,11 +83,12 @@ export default {
             return;
           }
           heardAt = 0;
-          const wrong = () => { voice.mic.consume(); spoken = false; miss(SHOWN); };
+          const wrong = () => { voice.mic.consume(); miss(SHOWN); };
           if (final && r.kind === 'wrong') wrong(); else pending = after(r.kind === 'wrong' ? PAUSE : UNFINISHED, wrong);
         };
       }, end - now());
       onKey = onVoice = () => {}; settled(); settle?.(); settle = null; entry.classList.remove('bad');
+      revealed = result === 'skip' ? q.answer : '';
       if (result === 'right') {
         const took = (heardAt || now()) - start;
         solved++; spent += took;
