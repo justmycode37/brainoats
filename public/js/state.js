@@ -11,7 +11,7 @@ const isDay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 const finite = (n, lo, hi, or) => (Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : or);
 
 function clean(raw) {
-  const s = { ex: {}, days: [], today: { day: '', done: [], results: {} } };
+  const s = { ex: {}, days: [], today: { day: '', done: [], results: {} }, voice: raw?.voice === true };
   for (const id of EXERCISES) {
     const e = raw?.ex?.[id] ?? {}, f = fresh(START[id]);
     s.ex[id] = {
