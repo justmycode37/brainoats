@@ -2,7 +2,9 @@
 
 Six short exercises, about six minutes a day. Static site, no dependencies, no tracking; progress lives in `localStorage`.
 
-- `npm test` checks the puzzle generators and the difficulty staircase
+Numbers can be answered by speaking (English). The browser's own speech recognition does the listening: Chrome sends the audio to Google, Safari may send it to Apple, and Brain Oats itself never gets or stores it. Firefox has no speech recognition, so the button is hidden there.
+
+- `npm test` checks the puzzle generators, the difficulty staircase and how spoken numbers are read
 - `npm run build` writes `dist/` (Vercel runs this)
 
 ## Why it works the way it does

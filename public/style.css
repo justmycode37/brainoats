@@ -108,6 +108,17 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .key.plain { background: none; font-weight: 600; }
 .key:active { background: var(--press); transition: none; }
 .action { min-height: 50px; margin-top: 14px; }
+.split { display: flex; gap: 8px; }
+.split > * { flex: 1; }
+.voice { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.voice .mic { flex: none; }
+.voice[data-status=on], .voice[data-status=starting] { font-weight: 600; }
+.voice[data-status=failed] { color: var(--bad); }
+.voice[data-status=starting] .mic { opacity: .4; }
+@media (prefers-reduced-motion: no-preference) {
+  .play .voice[data-status=on] .mic { animation: listen 1.6s ease-in-out infinite; }
+  @keyframes listen { 50% { opacity: .35; } }
+}
 
 .calc { text-align: center; }
 .problem { font-size: 60px; font-size: min(60px, 22cqw); line-height: 1.15; font-weight: 600; letter-spacing: -.035em; white-space: nowrap; }

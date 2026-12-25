@@ -103,7 +103,7 @@ function intro(ex, signal, place) {
     onEnter({ signal: ac.signal }, start);
     show(h('main', { class: 'intro screen' }, h('div', { class: 'top' }, closeButton()),
       h('div', { class: 'middle' }, place && h('p', { class: 'dim' }, place), title(ex.name), h('p', { class: 'lead' }, ex.hint(state.ex[ex.id].stair.level))),
-      h('div', { class: 'bottom' }, h('button', { class: 'pill', type: 'button', onclick: start }, 'Start'))));
+      h('div', { class: 'bottom' }, h('button', { class: 'pill', type: 'button', onclick: start }, 'Start'), ex.option?.(ac.signal))));
   });
 }
 
