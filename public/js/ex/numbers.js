@@ -19,12 +19,12 @@ export default {
     const skip = press(h('button', { class: 'text', type: 'button' }, 'Skip'), () => onKey('skip'));
     addEventListener('keydown', (e) => { if (e.key === 's' && !e.repeat && !chord(e)) onKey('skip'); }, { signal: ctx.signal });
     ctx.stage.append(h('div', { class: 'calc' }, text, entry));
-    const voice = supported ? toggle({ signal: ctx.signal, heard: (...a) => onVoice(...a), changed: (s) => onMic(s) }) : null;
+    const voice = supported ? toggle({ signal: ctx.signal, heard: (...a) => onVoice(...a), changed: (s, problem) => { onMic(s); if (problem) ctx.say(problem); } }) : null;
     ctx.pad.append(keypad(ctx, '.', (k) => onKey(k)), h('div', { class: 'action split' }, voice?.button, skip));
     ctx.segments(1);
     if (voice && state.voice) {
       // The clock waits for the microphone, and for the permission question that may come first.
-      await ctx.until((done) => { onMic = (s) => { if (s !== 'starting') done(); }; onKey = done; voice.mic.start(); }, 15000);
+      await ctx.until((done) => { onMic = (s) => { if (s !== 'starting') done(); }; onKey = done; ctx.say('Starting the microphone'); voice.mic.start(); }, 15000);
       onMic = onKey = () => {};
     }
     ctx.fill(0, LENGTH);
@@ -63,6 +63,8 @@ export default {
           if (c === 'right') return done('right');
           if (c === 'wrong') miss();
         };
+        // Turned off or failed: what was half heard no longer counts.
+        onMic = (s) => { if (s === 'on' || !pending) return; settled(); heardAt = 0; if (spoken) { spoken = false; clear(); } };
         onVoice = (texts, final) => {
           // Too soon to be about this problem: the end of the previous answer.
           if (now() - start < LATE) return voice.mic.consume();
@@ -70,6 +72,7 @@ export default {
           const r = judge(texts, q.answer, `${q.text} , ${revealed}`);
           settled();
           if (r.kind === 'none') {
+            heardAt = 0;
             if (spoken && !settle) { spoken = false; value = ''; show(); }
             if (final) voice.mic.consume(); // finished talk that wasn't an answer
             return;
@@ -87,7 +90,7 @@ export default {
           if (final && r.kind === 'wrong') wrong(); else pending = after(r.kind === 'wrong' ? PAUSE : UNFINISHED, wrong);
         };
       }, end - now());
-      onKey = onVoice = () => {}; settled(); settle?.(); settle = null; entry.classList.remove('bad');
+      onKey = onVoice = onMic = () => {}; settled(); settle?.(); settle = null; entry.classList.remove('bad');
       revealed = result === 'skip' ? q.answer : '';
       if (result === 'right') {
         const took = (heardAt || now()) - start;

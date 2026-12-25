@@ -9,7 +9,7 @@ const UNITS = {
 const LOOSE = new Set(['oh', 'o', 'won', 'to', 'too', 'tree', 'free', 'for', 'fore', 'sicks', 'sics', 'ate', 'nein']);
 const SCALES = { hundred: 100, thousand: 1000 };
 const POINT = new Set(['point', 'dot', 'decimal']);
-const OPERATORS = new Set(['+', '-', '−', '*', '×', 'x', '/', '÷', '%', 'plus', 'minus', 'times', 'by', 'divided', 'over', 'of', 'percent', 'squared']);
+const OPERATORS = new Set(['+', '-', '−', '*', '×', 'x', '/', '÷', '%', 'plus', 'minus', 'times', 'by', 'divided', 'over', 'of', 'percent', 'squared', 'away', 'add', 'multiplied', 'into', 'less', 'take']);
 const SKIP = new Set(['skip', 'pass']);
 // Words people wrap around an answer. Anything else is conversation, which never counts as a wrong answer.
 const FILLER = new Set(['um', 'uh', 'uhm', 'er', 'erm', 'hmm', 'and', 'a', 'the', 'answer', 'is', 'equals', '=', 'it', 'its', 'that', 'thats', 'makes', 'maybe', 'i', 'think', 'no', 'wait', 'sorry', 'ok', 'okay', 'so']);
@@ -64,7 +64,7 @@ export function parse(text) {
     const n = number(ws, i);
     if (n) {
       // Numbers next to an operator are the problem being read out, not an answer.
-      found.push({ ...n, operand: after || OPERATORS.has(ws[n.end]), loose: ws.slice(i, n.end).some((w) => LOOSE.has(w)), last: n.end === ws.length || whole(ws[n.end]) !== null });
+      found.push({ ...n, start: i, operand: after || OPERATORS.has(ws[n.end]), loose: ws.slice(i, n.end).some((w) => LOOSE.has(w)), last: n.end === ws.length || whole(ws[n.end]) !== null });
       after = false; i = n.end; continue;
     }
     after = OPERATORS.has(ws[i]);
@@ -78,30 +78,29 @@ export function parse(text) {
 // The words after those both have in common.
 const beyond = (ws, old) => { let k = 0; while (k < old.length && ws[k] === old[k]) k++; return ws.slice(k); };
 
-// What was said since `before`. Recognisers rewrite and glue words as they go ("4 2" → "42", "42 15" → "4215").
-// Once `stale`, a different number in the same place is new speech rather than a rewrite.
-export function rest(text, before, stale = false) {
+// What was said since `before`, which was dealt with `age` ms ago. Recognisers rewrite and glue words as they go
+// ("4 2" → "42", "42 15" → "4215"). At first a change is a correction of the old words; much later it is new speech.
+export function rest(text, before, age = 1000) {
   if (!before) return text;
-  const { ws, found } = parse(text), old = parse(before);
-  if (!old.found.length) return beyond(ws, old.ws).join(' ');
-  const tail = old.ws.slice(old.found.at(-1).end);
-  const was = old.found.map((f) => f.digits).join('');
+  const { ws, found } = parse(text), old = parse(before), stale = age > 2000;
+  if (!old.found.length) return ws[0] === old.ws[0] || stale ? beyond(ws, old.ws).join(' ') : '';
+  const tail = old.ws.slice(old.found.at(-1).end), was = old.found.map((f) => f.digits).join('');
   let seen = '';
-  for (const f of found) {
-    const all = seen + f.digits, from = (left) => [left, ...ws.slice(f.end)].join(' ');
-    if (all === was) return beyond(ws.slice(f.end), tail).join(' ');
-    if (all.startsWith(was)) return from(f.digits.slice(was.length - seen.length));
-    if (!was.startsWith(all)) {
+  for (const [i, f] of found.entries()) {
+    const all = seen + f.digits, after = ws.slice(f.end), more = all.slice(was.length);
+    if (all === was) return beyond(after, tail).join(' ');
+    if (age > 800) {
+      if (all.startsWith(was) && more[0] !== '0') return [more, ...after].join(' ');
       // "20", then "5" for the next problem, comes back as "25".
-      const part = was.slice(seen.length), more = Number(f.digits) - Number(part);
-      if (was.startsWith(seen) && !/\./.test(all + was) && more > 0 && String(more).length <= zeros(part)) return from(String(more));
-      break;
+      const part = was.slice(seen.length), extra = Number(f.digits) - Number(part);
+      if (was.startsWith(seen) && !/\./.test(all + was) && extra > 0 && String(extra).length <= zeros(part)) return [extra, ...after].join(' ');
     }
     seen = all;
+    if (was.startsWith(all)) continue;
+    if (stale && found.length <= old.found.length) return text;
+    if (seen.length >= was.length || i + 1 >= old.found.length) return beyond(after, tail).join(' ');
   }
-  if (stale && found.length <= old.found.length) return text;
-  const last = found[old.found.length - 1];
-  return last ? beyond(ws.slice(last.end), tail).join(' ') : '';
+  return '';
 }
 
 const same = (a, b) => Number(a) === Number(b);
@@ -112,7 +111,11 @@ function numbers({ found }) {
   return said;
 }
 // The last number counts, also when it came digit by digit or in pairs: "one oh five", "seventy-six forty-four".
-const runs = (said) => said.map((_, i) => said.slice(i).map((f) => f.digits).join(''));
+function runs(said) {
+  const list = [];
+  for (let i = said.length - 1; i >= 0 && (!list.length || said[i].end === said[i + 1].start); i--) list.push(said[i].digits + (list.at(-1) ?? ''));
+  return list;
+}
 // "Fifteen" and "fifty" are easy to mix up.
 const alike = (a, b) => [[a, b], [b, a]].some(([teen, ty]) => /1[3-9]$/.test(teen) && ty === `${teen.slice(0, -2)}${teen.at(-1)}0`);
 
@@ -127,14 +130,19 @@ export function judge(texts, answer, known = '') {
   if ((unsure ? parsed : [best]).some((p) => runs(numbers(p)).some((r) => same(r, answer)))) return { kind: 'right', value: answer };
   if (best.skip && !best.chatter) return { kind: 'skip' };
   if (!said.length || best.chatter) return { kind: 'none' };
-  if (parse(known).found.some((f) => same(f.digits, value))) return { kind: 'none' };
-  return { kind: runs(said).some((r) => unfinished(r, answer)) ? 'partial' : 'wrong', value };
+  // Nothing here has the answer zero, so that was "oh".
+  if (same(value, 0) || (said.at(-1).loose && best.ws.length > 1 && said.length === 1) || parse(known).found.some((f) => same(f.digits, value))) return { kind: 'none' };
+  const all = runs(said), length = Math.max(value.length, answer.length);
+  return { kind: all.some((r) => unfinished(r, answer)) ? 'partial' : 'wrong', value: all.findLast((r) => r.length <= length) };
 }
 
-// "Twenty" on the way to 25, "one hundred" on the way to 125, "three" on the way to 3.5.
+// "Twenty" on the way to 25, "one hundred" to 125, "three" to 3.5, "three point twenty" to 3.25.
 function unfinished(said, answer) {
-  const [int] = answer.split('.');
-  return answer.startsWith(said) || (said.length === int.length && zeros(said) > 0 && int.startsWith(said.slice(0, -zeros(said))));
+  if (answer.startsWith(said)) return true;
+  const [int] = answer.split('.'), whole = said.includes('.') ? answer : int, end = /0+$/.exec(said);
+  if (end && said.length === whole.length && whole.startsWith(said.slice(0, end.index))) return true;
+  // "One thousand two" to 1234, "seventy" to 7644 said in pairs.
+  return int.length === 4 && ((/^\d00[1-9]$/.test(said) && int.startsWith(said[0] + said[3])) || (/^[1-9]0$/.test(said) && int[0] === said[0]));
 }
 
 // Could more words still turn this answer into another number? "Twenty" can; "twenty-five" hardly.

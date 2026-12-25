@@ -15,9 +15,9 @@ const PROBLEMS = {
 // Listens until told to stop. Browsers end a session on their own after a pause or a minute, so it starts again.
 export function listener({ signal, heard = () => {}, changed = () => {} }) {
   let rec = null, wanted = false, results = [], base = 0, before = '', dealt = 0, carry = '', worked = false, failures = 0, retry = null, status = 'off';
-  const set = (s, problem) => { status = s; changed(s, problem); };
-  const news = (alt) => rest(text(base, alt), before, performance.now() - dealt > 2000);
-  const text = (from, alt = 0) => results.slice(from).map((r, i, all) => (i === all.length - 1 ? r[alt] ?? r[0] : r[0]).transcript).join(' ');
+  const set = (s, problem) => { status = s; changed(s, s === 'failed' ? PROBLEMS[problem] ?? 'Voice unavailable' : undefined, problem); };
+  const news = (alt) => rest(text(base, alt), before, performance.now() - dealt);
+  const text = (from, alt = 0) => results.slice(from).map((r, i, all) => (i === all.length - 1 && r[alt]) || r[0]).map((g) => g?.transcript ?? '').join(' ');
 
   function open() {
     retry = null;
@@ -29,7 +29,8 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
     r.onresult = (e) => {
       if (rec !== r) return;
       got = true; results = Array.from(e.results);
-      if (base >= results.length) return;
+      if (base > results.length) { base = 0; before = ''; } // it started a new list
+      if (base === results.length) return;
       const last = results.at(-1), texts = [];
       for (let i = 0; i < Math.max(1, last.length); i++) texts.push(`${carry} ${news(i)}`);
       heard(texts, last.isFinal);
@@ -57,7 +58,7 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
     const r = rec; rec = null; results = []; base = 0; before = carry = '';
     try { r?.abort(); } catch { /* already over */ }
   }
-  function fail(problem) { wanted = worked = false; close(); set('failed', PROBLEMS[problem] ?? 'Voice unavailable'); }
+  function fail(problem) { wanted = worked = false; close(); set('failed', problem); }
 
   const api = {
     get status() { return status; },
@@ -69,7 +70,7 @@ export function listener({ signal, heard = () => {}, changed = () => {} }) {
       base = n < 0 ? results.length : n; before = text(base); dealt = performance.now(); carry = '';
     },
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) close(); else if (wanted) { set('starting'); open(); } }, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) close(); else if (wanted && !rec) { set('starting'); open(); } }, { signal });
   signal.addEventListener('abort', () => { wanted = false; close(); }, { once: true });
   return api;
 }
@@ -81,8 +82,8 @@ function control(labels = LABELS) {
   const label = h('span'), button = h('button', { class: 'text voice', type: 'button' }, h('span', { class: 'mic', html: MIC }), label);
   const show = (status, problem) => {
     button.dataset.status = status;
-    button.setAttribute('aria-pressed', String(status === 'on' || status === 'starting'));
     label.textContent = problem ?? labels[status];
+    button.setAttribute('aria-label', status === 'off' ? labels.off : `${labels.off}: ${label.textContent}`);
   };
   show('off');
   return { button, show };
@@ -92,7 +93,10 @@ const remember = (on) => { state.voice = on; save(); };
 // The button that turns voice on and off during an exercise. The choice is remembered.
 export function toggle({ signal, heard, changed = () => {} }) {
   const { button, show } = control();
-  const mic = listener({ signal, heard, changed: (s, p) => { show(s, p); changed(s); } });
+  const mic = listener({ signal, heard, changed: (s, p, why) => {
+    show(s, p); changed(s, p);
+    if (s === 'failed' && why !== 'again' && why !== 'network') remember(false);
+  } });
   button.addEventListener('click', () => {
     const on = mic.status === 'off' || mic.status === 'failed';
     remember(on);
@@ -111,7 +115,7 @@ export function option(signal) {
   } });
   if (state.voice) show('on');
   button.addEventListener('click', () => {
-    const on = button.getAttribute('aria-pressed') !== 'true';
+    const on = button.dataset.status === 'off' || button.dataset.status === 'failed';
     remember(on);
     if (on) mic.start(); else { mic.stop(); show('off'); }
   });

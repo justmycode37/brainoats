@@ -28,7 +28,7 @@ test('spoken: every answer is understood in words and digits', () => {
     if (!b && a.length > 2) assert.equal(kind(`${a.slice(0, -2)}:${a.slice(-2)}`, answer), 'right', answer);
     // On the way there it is never wrong.
     const ws = speak(answer).replace(/-/g, ' ').split(' ');
-    if (Number(answer) < 1000) for (let k = 1; k < ws.length; k++) assert.notEqual(kind(ws.slice(0, k).join(' '), answer), 'wrong', `${ws.slice(0, k).join(' ')} for ${answer}`);
+    for (let k = 1; k < ws.length; k++) assert.notEqual(kind(ws.slice(0, k).join(' '), answer), 'wrong', `${ws.slice(0, k).join(' ')} for ${answer}`);
     const off = String(Number(answer) + 1);
     assert.notEqual(kind(speak(answer), off), 'right', `${answer} for ${off}`);
   }
@@ -44,6 +44,10 @@ test('spoken: sound-alikes, guesses and corrections', () => {
   assert.equal(kind(['fort knox', '49'], '49'), 'right');
   assert.equal(kind('twenty five', '20'), 'wrong');
   assert.equal(kind('twenty five', '5'), 'wrong');
+});
+
+test('spoken: an unfinished number is not wrong yet', () => {
+  for (const [s, a] of [['one thousand two', '1234'], ['seventy', '7644'], ['seventy six forty', '7644'], ['twenty', '2500'], ['three point twenty', '3.25'], ['zero point thirty', '0.36'], ['one twenty', '125']]) assert.equal(kind(s, a), 'partial', s);
 });
 
 test('spoken: only a clear number is wrong', () => {
@@ -64,6 +68,9 @@ test('spoken: talk with number-like words is not an answer', () => {
   assert.equal(kind('42 too', '42'), 'right');
   assert.equal(kind('55 56 57', '56'), 'wrong');
   assert.equal(kind('is it 16 or 17', '16'), 'none');
+  assert.equal(kind('5 no 6', '56'), 'wrong');
+  for (const s of ['oh', 'oh no', 'um oh', 'oh sorry', 'wait for it', 'that is too', 'i am free', '6 take away 3']) assert.equal(kind(s, '56'), 'none', s);
+  assert.equal(judge(['one two'], '135').value, '12');
 });
 
 test('spoken: reading the problem aloud is not an answer', () => {
@@ -76,10 +83,13 @@ test('spoken: reading the problem aloud is not an answer', () => {
 });
 
 test('spoken: what was already dealt with is left out', () => {
+  const left3 = (text, before, age) => parse(rest(text, before, age)).found.map((f) => f.digits).join(' ');
   const left = (text, before) => parse(rest(text, before)).found.map((f) => f.digits).join(' ');
   for (const [text, before, want] of [['42', '', '42'], ['42', '42', ''], ['42', '4 2', ''], ['42', 'forty to', ''], ['42 15', '42', '15'], ['4215', '42', '15'], ['42 15', '4 2', '15'], ['25', '20', '5'], ['20 5', '20', '5'],
     ['125', '100', '25'], ['43', '42', ''], ['43 15', '42', '15'], ['4', '42', ''], ['', '42', ''], ['42 42', '42', '42'], ['3.5 7', '3.5', '7'], ['the answer is 7', 'the', '7']]) assert.equal(left(text, before), want, `${text} after ${before}`);
   for (const [text, before] of [['skip', 'skip'], ['42 skip', '42 skip'], ['skip 9', 'skip'], ['42 skip 9', '42 skip']]) assert.equal(parse(rest(text, before)).skip, false, text);
-  assert.equal(rest('12', '56', true), '12');
+  assert.equal(rest('12', '56', 3000), '12');
+  // Straight away it is only a correction of what was just heard.
+  for (const [text, before, age, want] of [['55', '50', 500, ''], ['40', '4', 500, ''], ['40', '4', 1000, ''], ['49', 'fort knox', 500, ''], ['43 15', '4 2', 500, '15'], ['99 7', '100', 500, '7']]) assert.equal(left3(text, before, age), want, `${text} after ${before}`);
   assert.equal(parse(rest('skip skip', 'skip')).skip, true);
 });
