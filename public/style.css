@@ -150,15 +150,14 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .mx > * { min-width: calc(var(--chars) * .64em + .5em); min-height: 1.45em; padding: 0 .25em; text-align: center; }
 .mx .on { background-color: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .mx .other::before { content: "·"; color: var(--dim); font-weight: 400; }
-.mx button { --box: color-mix(in srgb, var(--accent) 65%, transparent); position: relative; }
-.mx button::after { content: ""; position: absolute; z-index: -1; inset: .07em .09em; border: 1.5px solid var(--box); border-radius: .24em; background: var(--inside, none); }
-.mx .live { --box: var(--accent); }
-.mx .live::after { border-width: 2.5px; }
-.mx .picked { --inside: color-mix(in srgb, var(--accent) 16%, transparent); }
-.mx .fixed { --box: var(--bad); }
-.mx .fixed.on { --inside: color-mix(in srgb, var(--bad) 16%, transparent); background: none; color: inherit; }
+.mx button { position: relative; }
+.mx button::after { content: ""; position: absolute; z-index: -1; inset: .07em .09em; border-radius: .24em; background: color-mix(in srgb, var(--tint, var(--accent)) var(--much, 20%), transparent); }
+.mx .live { --much: 42%; }
+.mx .picked { --tint: var(--button); --much: 100%; color: #fff; }
+.mx .fixed { --tint: var(--bad); --much: 28%; }
+.mx .fixed.on { --much: 50%; background: none; color: inherit; }
 .mx .live:empty::before { content: ""; display: inline-block; width: 2px; height: .9em; border-radius: 1px; background: var(--accent); vertical-align: -.12em; }
-.mx .good { --box: var(--accent); color: var(--accent); }
+.mx .good { color: var(--accent); }
 .mx [aria-disabled] { cursor: default; }
 .swap { display: grid; align-items: center; }
 .swap > * { grid-area: 1 / 1; }
