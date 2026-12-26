@@ -143,17 +143,19 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .product > div { display: flex; align-items: center; }
 .product.below > div:last-child { padding-right: 1.3em; }
 .product i { width: 1.3em; text-align: center; font-style: normal; font-weight: 400; color: var(--dim); }
-.mx { position: relative; display: grid; grid-template-columns: repeat(var(--cols), auto); padding: .15em .25em; }
+.mx { position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--cols), auto); padding: .15em .25em; }
 .mx::before, .mx::after { content: ""; position: absolute; top: 0; bottom: 0; width: .28em; border: solid currentColor; border-width: 2px 0 2px 2px; border-width: max(1.5px, .06em) 0 max(1.5px, .06em) max(1.5px, .06em); }
 .mx::before { left: 0; }
 .mx::after { right: 0; transform: scaleX(-1); }
 .mx > * { min-width: calc(var(--chars) * .64em + .5em); min-height: 1.45em; padding: 0 .25em; text-align: center; }
 .mx .on { background-color: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .mx .other::before { content: "·"; color: var(--dim); font-weight: 400; }
-.mx .open, .mx .live, .mx .fixed { --under: var(--line); background-image: linear-gradient(var(--under), var(--under)); background-position: center calc(100% - .08em); background-size: calc(100% - .5em) 2px; background-repeat: no-repeat; }
-.mx .live { --under: var(--accent); }
-.mx .fixed { --under: var(--bad); }
-.mx .picked { background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
+.mx button { position: relative; }
+.mx button::after { content: ""; position: absolute; z-index: -1; inset: .07em .09em; border-radius: .24em; background: color-mix(in srgb, var(--tint, var(--accent)) var(--much, 20%), transparent); }
+.mx .live { --much: 42%; }
+.mx .picked { --tint: var(--button); --much: 100%; color: #fff; }
+.mx .fixed { --tint: var(--bad); --much: 28%; }
+.mx .fixed.on { --much: 50%; background: none; color: inherit; }
 .mx .live:empty::before { content: ""; display: inline-block; width: 2px; height: .9em; border-radius: 1px; background: var(--accent); vertical-align: -.12em; }
 .mx .good { color: var(--accent); }
 .mx [aria-disabled] { cursor: default; }
