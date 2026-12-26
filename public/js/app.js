@@ -3,13 +3,14 @@ import { after, track } from './clock.js';
 import { step, shown } from './staircase.js';
 import { state, load, save, day, plan, remaining, doneOn, record, complete } from './state.js';
 import numbers from './ex/numbers.js';
+import matrices from './ex/matrices.js';
 import sequences from './ex/sequences.js';
 import patterns from './ex/patterns.js';
 import tiles from './ex/tiles.js';
 import echo from './ex/echo.js';
 import glance from './ex/glance.js';
 
-const EX = { numbers, sequences, patterns, tiles, echo, glance };
+const EX = { numbers, matrices, sequences, patterns, tiles, echo, glance };
 const root = document.getElementById('app'), live = document.getElementById('live');
 const QUIT = Symbol('quit');
 // A trailing space that comes and goes makes repeated words be read out again.

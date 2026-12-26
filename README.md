@@ -1,6 +1,6 @@
 # Brain Oats
 
-Six short exercises, about six minutes a day. Static site, no dependencies, no tracking; progress lives in `localStorage`.
+Seven short exercises. The daily session uses five of them and takes about six minutes; Matrices is practice only. Static site, no dependencies, no tracking; progress lives in `localStorage`.
 
 Numbers can be answered by speaking (English). The browser's own speech recognition does the listening: Chrome sends the audio to Google, Safari may send it to Apple, and Brain Oats itself never gets or stores it. Firefox has no speech recognition, so the button is hidden there.
 
