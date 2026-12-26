@@ -156,6 +156,7 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .mx .picked { background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
 .mx .live:empty::before { content: ""; display: inline-block; width: 2px; height: .9em; border-radius: 1px; background: var(--accent); vertical-align: -.12em; }
 .mx .good { color: var(--accent); }
+.mx [aria-disabled] { cursor: default; }
 .swap { display: grid; align-items: center; }
 .swap > * { grid-area: 1 / 1; }
 .swap .note { visibility: hidden; font-size: 17px; line-height: 1.5; }

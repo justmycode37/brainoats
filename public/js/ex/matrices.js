@@ -10,9 +10,11 @@ const spoken = (m) => `${m.length} by ${m[0].length}. ${m.map((row, i) => `Row $
 const filled = (v) => /\d/.test(v);
 
 function box(rows, width, props) {
-  const el = h('div', { class: 'mx', ...props }, rows);
-  el.style.setProperty('--cols', rows[0].length); el.style.setProperty('--chars', width);
-  return { el, rows, wide: rows[0].length * (width * 0.64 + 0.5) + 0.5 };
+  const el = h('div', { class: 'mx', ...props }, rows), cols = rows[0].length;
+  // Makes room for that many characters in each entry and returns the whole width in em.
+  const fit = (n) => { el.style.setProperty('--chars', n); return cols * (n * 0.64 + 0.5) + 0.5; };
+  el.style.setProperty('--cols', cols);
+  return { el, rows, fit, wide: fit(width) };
 }
 const given = (m, name) => box(m.map((row) => row.map((x) => h('span', null, num(x)))), chars(m), { role: 'img', 'aria-label': `${name}, ${spoken(m)}` });
 
@@ -40,11 +42,12 @@ export default {
       const q = make(ctx.level(), last); last = q;
       const a = given(q.a, 'First matrix'), b = given(q.b, 'Second matrix');
       cells = q.ask.map((e, n) => press(h('button', { type: 'button', tabindex: '-1' }), () => choose(n)));
-      const c = box(q.c.map((row, r) => row.map((_, k) => cells[q.ask.findIndex((e) => e[0] === r && e[1] === k)] ?? h('span', { class: 'other' }))), Math.max(2, chars(q.c)), { role: 'group', 'aria-label': 'Product' });
+      const least = Math.max(2, chars(q.c)), c = box(q.c.map((row, r) => row.map((_, k) => cells[q.ask.findIndex((e) => e[0] === r && e[1] === k)] ?? h('span', { class: 'other', 'aria-hidden': 'true' }))), least, { role: 'group', 'aria-label': 'Product' });
       // Everything on one line, or the answer below when that would get too small.
       const sign = 1.3, top = a.wide + b.wide + sign, high = Math.max(q.a.length, q.b.length), below = top + c.wide + sign > 16;
       product.classList.toggle('below', below);
-      product.style.setProperty('--wide', below ? Math.max(top, c.wide + 2 * sign) : top + c.wide + sign);
+      const fit = (texts = []) => { const w = c.fit(Math.max(least, ...texts.map((v) => v.length))); product.style.setProperty('--wide', below ? Math.max(top, w + 2 * sign) : top + w + sign); };
+      fit();
       product.style.setProperty('--tall', (below ? high + q.c.length : high) * 1.45 + (below ? 1.3 : 0.3));
       product.replaceChildren(h('div', null, a.el, h('i', null, '×'), b.el), h('div', null, h('i', null, '='), c.el));
       const light = (e) => {
@@ -57,7 +60,8 @@ export default {
       const stop = ctx.fill(i, q.limit), guided = ctx.level() < GUIDED, values = q.ask.map(() => '');
       let picked = false; // came back to a filled entry: typing replaces it
       const show = () => {
-        values.forEach((v, n) => put(n, v, n !== at ? 'open' : picked ? 'live picked' : 'live'));
+        values.forEach((v, n) => { put(n, v, n !== at ? 'open' : picked ? 'live picked' : 'live'); cells[n].setAttribute('aria-current', n === at); });
+        fit(values);
         go.textContent = values.every((v, n) => n === at || filled(v)) ? 'Enter' : 'Next'; go.disabled = !filled(values[at]);
       };
       const result = await ctx.until((done) => {
@@ -73,7 +77,8 @@ export default {
         };
         choose(0, `First matrix, ${spoken(q.a)}. Second matrix, ${spoken(q.b)}. Now the product. `);
       }, q.limit);
-      stop(); onKey = submit = choose = () => {};
+      stop(); onKey = submit = choose = () => {}; fit();
+      cells.forEach((x) => { x.removeAttribute('aria-current'); x.setAttribute('aria-disabled', 'true'); });
       const ok = values.map((v, n) => filled(v) && Number(v.replace('−', '-')) === answer(q.ask[n])), miss = ok.indexOf(false);
       ctx.trial(miss < 0);
       if (miss < 0) {
