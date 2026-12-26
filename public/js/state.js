@@ -1,9 +1,9 @@
 import { fresh } from './staircase.js';
 
 const KEY = 'brainoats.v1';
-export const EXERCISES = ['numbers', 'sequences', 'patterns', 'tiles', 'echo', 'glance'];
-const MAX = { numbers: 30, sequences: 20, patterns: 20, tiles: 22, echo: 15, glance: 22 };
-const START = { numbers: 3, sequences: 2, patterns: 2, tiles: 2, echo: 1, glance: 3 };
+export const EXERCISES = ['numbers', 'matrices', 'sequences', 'patterns', 'tiles', 'echo', 'glance'];
+const MAX = { numbers: 30, matrices: 20, sequences: 20, patterns: 20, tiles: 22, echo: 15, glance: 22 };
+const START = { numbers: 3, matrices: 2, sequences: 2, patterns: 2, tiles: 2, echo: 1, glance: 3 };
 
 export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -43,7 +43,7 @@ export function load() {
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); unsaved = false; } catch { unsaved = true; /* private mode: progress lasts for this visit */ } }
 
-// Memory alternates between two exercises so each one gets days off.
+// Memory alternates between two exercises so each one gets days off. Matrices is practice only, to keep the session short.
 export function plan(d = new Date()) {
   const n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
   return ['numbers', n % 2 ? 'echo' : 'tiles', 'sequences', 'glance', 'patterns'];
