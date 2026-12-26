@@ -148,14 +148,14 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .mx::before { left: 0; }
 .mx::after { right: 0; transform: scaleX(-1); }
 .mx > * { min-width: calc(var(--chars) * .64em + .5em); min-height: 1.45em; padding: 0 .25em; text-align: center; }
-.mx .on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.mx .on { background-color: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .mx .other::before { content: "·"; color: var(--dim); font-weight: 400; }
-.mx .open, .mx .live { --under: var(--line); background: linear-gradient(var(--under), var(--under)) center calc(100% - .08em) / calc(100% - .5em) 2px no-repeat; }
+.mx .open, .mx .live, .mx .fixed { --under: var(--line); background-image: linear-gradient(var(--under), var(--under)); background-position: center calc(100% - .08em); background-size: calc(100% - .5em) 2px; background-repeat: no-repeat; }
 .mx .live { --under: var(--accent); }
+.mx .fixed { --under: var(--bad); }
 .mx .picked { background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
 .mx .live:empty::before { content: ""; display: inline-block; width: 2px; height: .9em; border-radius: 1px; background: var(--accent); vertical-align: -.12em; }
 .mx .good { color: var(--accent); }
-.mx .rest { color: var(--dim); font-weight: 400; }
 .swap { display: grid; align-items: center; }
 .swap > * { grid-area: 1 / 1; }
 .swap .note { visibility: hidden; font-size: 17px; line-height: 1.5; }
@@ -244,7 +244,7 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
   .play.screen { max-width: 860px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
   .play .top { grid-column: 1 / -1; }
   .pad { align-self: center; max-height: 100%; overflow-y: auto; }
-  .key { width: clamp(36px, 12.5dvh, 60px); font-size: clamp(20px, 7dvh, 30px); } .keypad { gap: 5px 22px; }
+  .key, .matrices .key { width: clamp(36px, 12.5dvh, 60px); font-size: clamp(20px, 7dvh, 30px); } .keypad { gap: 5px 22px; }
   .action { margin-top: 6px; min-height: 40px; }
   .pad .pill, .pad .text { min-height: 40px; padding-block: 7px; }
   .options { margin-top: 0; max-width: 300px; }

@@ -5,7 +5,8 @@ import { h, keypad, typed, press, chord, onEnter } from '../ui.js';
 // Below this level the row and column that belong together are marked from the start.
 const COUNT = 5, GUIDED = 5;
 const chars = (m) => Math.max(...m.flat().map((x) => num(x).length));
-const spoken = (m) => m.map((row) => row.map(num).join(', ')).join('; ');
+// The size comes first: read aloud, a row and a column would sound the same.
+const spoken = (m) => `${m.length} by ${m[0].length}. ${m.map((row, i) => `Row ${i + 1}: ${row.map(num).join(', ')}`).join('. ')}`;
 const filled = (v) => /\d/.test(v);
 
 function box(rows, width, props) {
@@ -13,7 +14,7 @@ function box(rows, width, props) {
   el.style.setProperty('--cols', rows[0].length); el.style.setProperty('--chars', width);
   return { el, rows, wide: rows[0].length * (width * 0.64 + 0.5) + 0.5 };
 }
-const given = (m, name) => box(m.map((row) => row.map((x) => h('span', null, num(x)))), chars(m), { role: 'img', 'aria-label': `${name}: ${spoken(m)}` });
+const given = (m, name) => box(m.map((row) => row.map((x) => h('span', null, num(x)))), chars(m), { role: 'img', 'aria-label': `${name}, ${spoken(m)}` });
 
 export default {
   id: 'matrices', name: 'Matrices',
@@ -51,7 +52,7 @@ export default {
         b.rows.forEach((row) => row.forEach((x, y) => x.classList.toggle('on', y === e?.[1])));
       };
       const name = ([r, k]) => `Row ${r + 1}, column ${k + 1}`, answer = ([r, k]) => q.c[r][k];
-      const put = (n, text, cls) => { cells[n].textContent = text; cells[n].className = cls; cells[n].setAttribute('aria-label', `${name(q.ask[n])}: ${text || 'empty'}`); };
+      const put = (n, text, cls, extra = '') => { cells[n].textContent = text; cells[n].className = cls; cells[n].setAttribute('aria-label', `${name(q.ask[n])}: ${text || 'empty'}${extra}`); };
       ctx.pad.classList.remove('explain'); ctx.reveal(product);
       const stop = ctx.fill(i, q.limit), guided = ctx.level() < GUIDED, values = q.ask.map(() => '');
       let picked = false; // came back to a filled entry: typing replaces it
@@ -70,7 +71,7 @@ export default {
           const next = values.map((_, n) => (at + n) % values.length).find((n) => !filled(values[n]));
           if (next === undefined) done('entered'); else choose(next);
         };
-        choose(0, `First matrix: ${spoken(q.a)}. Second matrix: ${spoken(q.b)}. `);
+        choose(0, `First matrix, ${spoken(q.a)}. Second matrix, ${spoken(q.b)}. Now the product. `);
       }, q.limit);
       stop(); onKey = submit = choose = () => {};
       const ok = values.map((v, n) => filled(v) && Number(v.replace('−', '-')) === answer(q.ask[n])), miss = ok.indexOf(false);
@@ -79,7 +80,7 @@ export default {
         right++; light(); values.forEach((v, n) => put(n, v, 'good')); go.disabled = true; ctx.say('Right');
         await ctx.wait(750); continue;
       }
-      values.forEach((v, n) => put(n, num(answer(q.ask[n])), ok[n] ? '' : n === miss ? 'on' : filled(v) ? 'good' : 'rest'));
+      values.forEach((v, n) => put(n, num(answer(q.ask[n])), ok[n] ? '' : n === miss ? 'fixed on' : 'fixed', ok[n] ? ', right' : filled(v) ? `, you entered ${v}` : ', you left it empty'));
       const e = q.ask[miss], late = result === 'time' ? 'Time’s up. ' : '', sum = working(q, e);
       light(e);
       note.replaceChildren(h('span', null, `${late}Row ${e[0] + 1} × column ${e[1] + 1}`), h('span', null, sum)); ctx.pad.classList.add('explain');
