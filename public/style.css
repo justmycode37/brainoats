@@ -147,13 +147,14 @@ h1 { font-size: 40px; line-height: 1.08; font-weight: 700; letter-spacing: -.028
 .mx::before, .mx::after { content: ""; position: absolute; top: 0; bottom: 0; width: .28em; border: solid currentColor; border-width: 2px 0 2px 2px; border-width: max(1.5px, .06em) 0 max(1.5px, .06em) max(1.5px, .06em); }
 .mx::before { left: 0; }
 .mx::after { right: 0; transform: scaleX(-1); }
-.mx span { min-width: calc(var(--chars) * .64em + .5em); min-height: 1.45em; padding: 0 .25em; text-align: center; }
+.mx > * { min-width: calc(var(--chars) * .64em + .5em); min-height: 1.45em; padding: 0 .25em; text-align: center; }
 .mx .on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .mx .other::before { content: "·"; color: var(--dim); font-weight: 400; }
 .mx .open, .mx .live { --under: var(--line); background: linear-gradient(var(--under), var(--under)) center calc(100% - .08em) / calc(100% - .5em) 2px no-repeat; }
 .mx .live { --under: var(--accent); }
+.mx .picked { background-color: color-mix(in srgb, var(--accent) 16%, transparent); }
 .mx .live:empty::before { content: ""; display: inline-block; width: 2px; height: .9em; border-radius: 1px; background: var(--accent); vertical-align: -.12em; }
-.mx .good, .mx .reveal { color: var(--accent); }
+.mx .good { color: var(--accent); }
 .mx .rest { color: var(--dim); font-weight: 400; }
 .swap { display: grid; align-items: center; }
 .swap > * { grid-area: 1 / 1; }

@@ -3,26 +3,35 @@ import { num } from './sequences.js';
 
 export const MAX = 20;
 // size: rows of the first × numbers to pair up × columns of the second.
+// A 1 at either end makes that side a row or a column vector.
 // ask: the entries to work out, one or a row of them. Without it, all.
 export const TYPES = [
   { id: 'dot2', from: 1, to: 4, size: [1, 2, 1], range: [1, 5] },
   { id: 'vec2', from: 2, to: 7, size: [2, 2, 1], range: [1, 5] },
+  { id: 'row2', from: 3, to: 8, size: [1, 2, 2], range: [1, 5] },
   { id: 'one2', from: 3, to: 7, size: [2, 2, 2], range: [1, 6], ask: 'one' },
   { id: 'full2', from: 4, to: 11, size: [2, 2, 2], range: [0, 5] },
-  { id: 'outer', from: 5, to: 10, size: [2, 1, 2], range: [2, 9] },
+  { id: 'outer2', from: 5, to: 10, size: [2, 1, 2], range: [2, 9] },
   { id: 'dot3', from: 5, to: 11, size: [1, 3, 1], range: [1, 7] },
   { id: 'vec2neg', from: 6, to: 12, size: [2, 2, 1], range: [-5, 6] },
+  { id: 'vec23', from: 6, to: 12, size: [2, 3, 1], range: [0, 6] },
   { id: 'vec3', from: 7, to: 14, size: [3, 3, 1], range: [0, 6] },
+  { id: 'row3', from: 7, to: 14, size: [1, 3, 3], range: [0, 6] },
   { id: 'full2neg', from: 8, size: [2, 2, 2], range: [-5, 6] },
+  { id: 'vec32', from: 8, to: 15, size: [3, 2, 1], range: [-7, 8] },
   { id: 'one3', from: 9, to: 15, size: [3, 3, 3], range: [1, 9], ask: 'one' },
+  { id: 'outer3', from: 9, to: 16, size: [3, 1, 3], range: [-7, 9] },
   { id: 'rect', from: 10, to: 16, size: [2, 3, 2], range: [0, 6] },
+  { id: 'dot4', from: 10, size: [1, 4, 1], range: [-6, 9] },
   { id: 'vec3neg', from: 11, size: [3, 3, 1], range: [-6, 7] },
+  { id: 'row3neg', from: 12, size: [1, 3, 3], range: [-6, 7] },
   { id: 'big2', from: 12, size: [2, 2, 2], range: [3, 12] },
-  { id: 'row3', from: 13, size: [3, 3, 3], range: [0, 9], ask: 'row' },
+  { id: 'line3', from: 13, size: [3, 3, 3], range: [0, 9], ask: 'row' },
   { id: 'rectneg', from: 14, size: [2, 3, 2], range: [-5, 7] },
   { id: 'one3neg', from: 15, size: [3, 3, 3], range: [-12, 12], ask: 'one' },
   { id: 'big2neg', from: 16, size: [2, 2, 2], range: [-12, 12] },
-  { id: 'row3neg', from: 17, size: [3, 3, 3], range: [-9, 9], ask: 'row' },
+  { id: 'vec3big', from: 16, size: [3, 3, 1], range: [-12, 12] },
+  { id: 'line3neg', from: 17, size: [3, 3, 3], range: [-9, 9], ask: 'row' },
   { id: 'full3', from: 18, size: [3, 3, 3], range: [-3, 6] },
 ];
 

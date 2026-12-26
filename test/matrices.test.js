@@ -37,3 +37,12 @@ test('matrices: working is written the usual way', () => {
   assert.equal(working({ a: [[3, -4]], b: [[-2], [5]], c: [[-26]] }, [0, 0]), '3 × (−2) + (−4) × 5 = −26');
   assert.equal(working({ a: [[-3, 1]], b: [[2], [6]], c: [[0]] }, [0, 0]), '−3 × 2 + 1 × 6 = 0');
 });
+
+test('matrices: vectors come up at every level, on either side', () => {
+  for (let lv = 1; lv <= MAX; lv++) {
+    let vectors = 0, row = 0, column = 0;
+    for (let i = 0; i < 1000; i++) { const q = make(lv), r = q.a.length === 1, c = q.b[0].length === 1; row += r; column += c; vectors += r || c || q.b.length === 1; }
+    assert.ok(row > 30 && column > 100, `level ${lv}: ${row} row, ${column} column`);
+    assert.ok(vectors > 250 && (lv < 3 || vectors < 900), `level ${lv}: ${vectors} with vectors`);
+  }
+});

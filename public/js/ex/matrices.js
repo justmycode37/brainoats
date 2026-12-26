@@ -1,19 +1,19 @@
 import { make, working, MAX } from '../gen/matrices.js';
 import { num } from '../gen/sequences.js';
-import { h, keypad, typed, onEnter } from '../ui.js';
-import { now } from '../clock.js';
+import { h, keypad, typed, press, chord, onEnter } from '../ui.js';
 
 // Below this level the row and column that belong together are marked from the start.
 const COUNT = 5, GUIDED = 5;
 const chars = (m) => Math.max(...m.flat().map((x) => num(x).length));
 const spoken = (m) => m.map((row) => row.map(num).join(', ')).join('; ');
+const filled = (v) => /\d/.test(v);
 
-function box(m, width, label) {
-  const cells = m.map((row) => row.map((x) => h('span', null, x === null ? '' : num(x))));
-  const el = h('div', { class: 'mx', role: label && 'img', 'aria-label': label }, cells);
-  el.style.setProperty('--cols', m[0].length); el.style.setProperty('--chars', width);
-  return { el, cells, wide: m[0].length * (width * 0.64 + 0.5) + 0.5 };
+function box(rows, width, props) {
+  const el = h('div', { class: 'mx', ...props }, rows);
+  el.style.setProperty('--cols', rows[0].length); el.style.setProperty('--chars', width);
+  return { el, rows, wide: rows[0].length * (width * 0.64 + 0.5) + 0.5 };
 }
+const given = (m, name) => box(m.map((row) => row.map((x) => h('span', null, num(x)))), chars(m), { role: 'img', 'aria-label': `${name}: ${spoken(m)}` });
 
 export default {
   id: 'matrices', name: 'Matrices',
@@ -22,56 +22,68 @@ export default {
   async run(ctx) {
     const product = h('div', { class: 'product' }), note = h('p', { class: 'note' });
     const go = h('button', { class: 'pill', type: 'button', disabled: true }, 'Enter');
-    let onKey = () => {}, submit = () => {};
+    let onKey = () => {}, submit = () => {}, choose = () => {}, at = 0;
     go.addEventListener('click', () => submit());
     onEnter(ctx, () => submit());
     ctx.stage.append(product);
     ctx.pad.append(h('div', { class: 'swap' }, keypad(ctx, '−', (k) => onKey(k)), note), h('div', { class: 'action' }, go));
     ctx.segments(COUNT);
-    let right = 0, last;
+    let right = 0, last, cells = [];
+    // Tab goes through the entries, except while the working is shown.
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || chord(e) || ctx.pad.classList.contains('explain')) return;
+      e.preventDefault();
+      if (cells.length > 1) choose((at + (e.shiftKey ? cells.length - 1 : 1)) % cells.length);
+    }, { signal: ctx.signal });
     for (let i = 0; i < COUNT; i++) {
       const q = make(ctx.level(), last); last = q;
-      const a = box(q.a, chars(q.a), `First matrix: ${spoken(q.a)}`), b = box(q.b, chars(q.b), `Second matrix: ${spoken(q.b)}`);
-      const c = box(q.c.map((row) => row.map(() => null)), Math.max(2, chars(q.c)));
-      const at = ([r, k]) => c.cells[r][k];
-      c.cells.flat().forEach((x) => { x.className = 'other'; });
-      q.ask.forEach((e) => { at(e).className = 'open'; });
+      const a = given(q.a, 'First matrix'), b = given(q.b, 'Second matrix');
+      cells = q.ask.map((e, n) => press(h('button', { type: 'button', tabindex: '-1' }), () => choose(n)));
+      const c = box(q.c.map((row, r) => row.map((_, k) => cells[q.ask.findIndex((e) => e[0] === r && e[1] === k)] ?? h('span', { class: 'other' }))), Math.max(2, chars(q.c)), { role: 'group', 'aria-label': 'Product' });
       // Everything on one line, or the answer below when that would get too small.
       const sign = 1.3, top = a.wide + b.wide + sign, high = Math.max(q.a.length, q.b.length), below = top + c.wide + sign > 16;
       product.classList.toggle('below', below);
       product.style.setProperty('--wide', below ? Math.max(top, c.wide + 2 * sign) : top + c.wide + sign);
       product.style.setProperty('--tall', (below ? high + q.c.length : high) * 1.45 + (below ? 1.3 : 0.3));
       product.replaceChildren(h('div', null, a.el, h('i', null, '×'), b.el), h('div', null, h('i', null, '='), c.el));
-      const light = ([r, k], on = true) => {
-        a.cells.forEach((row, y) => row.forEach((x) => x.classList.toggle('on', on && y === r)));
-        b.cells.forEach((row) => row.forEach((x, y) => x.classList.toggle('on', on && y === k)));
+      const light = (e) => {
+        a.rows.forEach((row, y) => row.forEach((x) => x.classList.toggle('on', y === e?.[0])));
+        b.rows.forEach((row) => row.forEach((x, y) => x.classList.toggle('on', y === e?.[1])));
       };
-      ctx.pad.classList.remove('explain'); ctx.reveal(product); go.textContent = 'Enter';
-      const stop = ctx.fill(i, q.limit), end = now() + q.limit, guided = ctx.level() < GUIDED;
-      let missed = null, late = '';
-      for (const [n, e] of q.ask.entries()) {
-        const cell = at(e), answer = q.c[e[0]][e[1]];
-        let value = '';
-        cell.className = 'live'; go.disabled = true; light(e, guided);
-        ctx.say(`${n ? 'Right.' : `First matrix: ${spoken(q.a)}. Second matrix: ${spoken(q.b)}.`} What is row ${e[0] + 1}, column ${e[1] + 1}?`);
-        const result = await ctx.until((done) => {
-          onKey = (k) => { value = typed(value, k, value.startsWith('−') ? 4 : 3); cell.textContent = value; go.disabled = !/\d/.test(value); };
-          submit = () => { if (/\d/.test(value)) done('entered'); };
-        }, end - now());
-        onKey = submit = () => {};
-        if (/\d/.test(value) && Number(value.replace('−', '-')) === answer) { cell.textContent = num(answer); cell.className = 'done'; continue; }
-        missed = e; late = result === 'time' ? 'Time’s up. ' : ''; break;
-      }
-      stop(); ctx.trial(!missed);
-      if (!missed) {
-        right++; light([], false); q.ask.forEach((e) => at(e).classList.add('good')); go.disabled = true; ctx.say('Right');
+      const name = ([r, k]) => `Row ${r + 1}, column ${k + 1}`, answer = ([r, k]) => q.c[r][k];
+      const put = (n, text, cls) => { cells[n].textContent = text; cells[n].className = cls; cells[n].setAttribute('aria-label', `${name(q.ask[n])}: ${text || 'empty'}`); };
+      ctx.pad.classList.remove('explain'); ctx.reveal(product);
+      const stop = ctx.fill(i, q.limit), guided = ctx.level() < GUIDED, values = q.ask.map(() => '');
+      let picked = false; // came back to a filled entry: typing replaces it
+      const show = () => {
+        values.forEach((v, n) => put(n, v, n !== at ? 'open' : picked ? 'live picked' : 'live'));
+        go.textContent = values.every((v, n) => n === at || filled(v)) ? 'Enter' : 'Next'; go.disabled = !filled(values[at]);
+      };
+      const result = await ctx.until((done) => {
+        choose = (n, before = '') => { at = n; picked = filled(values[n]); show(); light(guided ? q.ask[n] : null); ctx.say(`${before}${name(q.ask[n])}${values[n] && `: ${values[n]}`}`); };
+        onKey = (k) => {
+          const old = picked ? '' : values[at];
+          values[at] = typed(old, k, old.startsWith('−') ? 4 : 3); picked = false; show();
+        };
+        // On to the next empty entry. Once there is none, the whole product is checked.
+        submit = () => {
+          const next = values.map((_, n) => (at + n) % values.length).find((n) => !filled(values[n]));
+          if (next === undefined) done('entered'); else choose(next);
+        };
+        choose(0, `First matrix: ${spoken(q.a)}. Second matrix: ${spoken(q.b)}. `);
+      }, q.limit);
+      stop(); onKey = submit = choose = () => {};
+      const ok = values.map((v, n) => filled(v) && Number(v.replace('−', '-')) === answer(q.ask[n])), miss = ok.indexOf(false);
+      ctx.trial(miss < 0);
+      if (miss < 0) {
+        right++; light(); values.forEach((v, n) => put(n, v, 'good')); go.disabled = true; ctx.say('Right');
         await ctx.wait(750); continue;
       }
-      q.ask.forEach((e) => { const x = at(e); if (x.className !== 'done') { x.textContent = num(q.c[e[0]][e[1]]); x.className = e === missed ? 'reveal' : 'rest'; } });
-      light(missed);
-      const where = `${late}Row ${missed[0] + 1} × column ${missed[1] + 1}`, sum = working(q, missed);
-      note.replaceChildren(h('span', null, where), h('span', null, sum)); ctx.pad.classList.add('explain');
-      ctx.say(`${late || 'Not that one. '}Row ${missed[0] + 1}, column ${missed[1] + 1}: ${sum}`);
+      values.forEach((v, n) => put(n, num(answer(q.ask[n])), ok[n] ? '' : n === miss ? 'on' : filled(v) ? 'good' : 'rest'));
+      const e = q.ask[miss], late = result === 'time' ? 'Time’s up. ' : '', sum = working(q, e);
+      light(e);
+      note.replaceChildren(h('span', null, `${late}Row ${e[0] + 1} × column ${e[1] + 1}`), h('span', null, sum)); ctx.pad.classList.add('explain');
+      ctx.say(`${late || 'Not quite. '}${name(e)}: ${sum}`);
       go.textContent = 'Continue'; go.disabled = false;
       await ctx.until((done) => { submit = done; });
       submit = () => {};
